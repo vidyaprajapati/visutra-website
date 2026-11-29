@@ -57,7 +57,7 @@ a:hover{color:var(--paprika-dark)}
 .sidebar a:hover{color:var(--ink);background:var(--ivory)}
 .sidebar-divider{height:1px;background:var(--thread);margin:10px 14px}
 .sidebar-section-label{font-family:var(--mono);font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:#9A8F80;padding:14px 14px 4px;font-weight:600}
-.main{flex:1;padding:28px 32px;max-width:1180px;min-width:0}
+.main{flex:1;padding:28px 32px;max-width:none;min-width:0}
 /* Phones & small tablets: the sidebar becomes a swipeable menu strip under
    the top bar, and the content gets the full width. */
 @media(max-width:900px){
