@@ -86,7 +86,7 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">
           <div class="field"><label>Product *</label><select id="cGroupSel" onchange="osGroupPick()"><option value="">Select product…</option></select></div>
           <input type="hidden" id="cMaster">
-          <div class="field" id="cSkuSelWrap" style="display:none"><label>SKU of this product</label><select id="cSkuSel" onchange="osSkuPick()"></select></div>
+          <div class="field" id="cSkuSelWrap" style="display:none"><label>SKU of this product</label><select id="cSkuSel" onchange="osSkuPick()"></select><div id="cGroupInfo" style="font-size:12px;color:var(--muted);margin-top:4px"></div></div>
           <div class="field" id="cGroupNewWrap" style="display:none"><label>New product name *</label><input id="cGroup" placeholder="e.g. Washing Machine Cover"></div>
           <div class="field"><label>My SKU *</label><input id="cSku" placeholder="e.g. WM-TOP-7KG" style="text-transform:uppercase"></div>
           <div class="field"><label>SKU name / variant *</label><input id="cName" placeholder="e.g. Top load 7 kg · Blue"></div>
@@ -406,7 +406,19 @@ function osSkuPick(){
   const ex = items.find(i => x.sku && String(i.sku).toUpperCase() === String(x.sku).toUpperCase());
   if(ex && !$('cId').value) showMsg(`${x.sku} is already in My products — use Edit on it, or pick another SKU.`, false); else showMsg('', true);
 }
-function osGroupPick(){ const isNew = $('cGroupSel').value === '__new'; $('cGroupNewWrap').style.display = isNew ? 'block' : 'none'; if(!isNew) $('cGroup').value = $('cGroupSel').value; osFillSkuSel();
+/* Choosing a product shows its SKUs, lists the ones already added, and (when adding a new product) pre-selects the first SKU
+   that is not added yet, filling code, variant, unit, GST and link from the master. */
+function osAutoSku(){
+  const list = osMaster()[$('cGroupSel').value] || [], info = $('cGroupInfo');
+  const added = x => x.sku && items.some(i => String(i.sku).toUpperCase() === String(x.sku).toUpperCase());
+  const done = list.filter(added).map(x => x.sku);
+  info.textContent = list.length ? (done.length ? `Already added: ${done.join(', ')}` : 'No SKU of this product added yet.') : '';
+  if($('cId').value || !list.length) return;
+  const n = list.findIndex(x => !added(x));
+  if(n < 0){ showMsg('All SKUs of this product are already in My products. Use Edit on one, or add a new SKU in the Product Master first.', false); return; }
+  $('cSkuSel').value = String(n); osSkuPick();
+}
+function osGroupPick(){ const isNew = $('cGroupSel').value === '__new'; $('cGroupNewWrap').style.display = isNew ? 'block' : 'none'; if(!isNew) $('cGroup').value = $('cGroupSel').value; osFillSkuSel(); osAutoSku();
   if(!photo && !$('cId').value){ const sib = items.find(x => x._ownImg && x.group && x.group === osGroupValue()); osFillPhotoSel(sib ? sib.id : ''); if(sib) osSamePick(); } else osFillPhotoSel($('cPhotoSame').value); }
 function osGroupValue(){ return $('cGroupSel').value === '__new' ? $('cGroup').value.trim() : $('cGroupSel').value; }
 function osMapText(i){

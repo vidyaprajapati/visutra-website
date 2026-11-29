@@ -178,7 +178,7 @@ test('AI fill from photo fills only empty fields and never saves', async () => {
   w.document.getElementById('cName').value = '';
   await w.eval('osAiFill()');
   assert.strictEqual(w.document.getElementById('cGroupSel').value, 'Washing Machine Cover');   // matched an existing product
-  assert.strictEqual(w.document.getElementById('cName').value, 'Top load 7 kg - Blue');
+  assert.strictEqual(w.document.getElementById('cName').value, '7kg');   // picking the product auto-filled its master SKU; AI does not overwrite
   assert.strictEqual(w.document.getElementById('cDesc').value, 'Blue printed cover');
   assert.strictEqual(w.document.getElementById('cColour').value, 'Blue');
   assert.strictEqual(w.document.getElementById('cUnit').value, 'PCS');
@@ -207,4 +207,15 @@ test('Unit is a real dropdown; code that sets the value keeps it in sync; Other 
   inp.value = 'SHEET'; assert.strictEqual(sel.value, '__other'); assert.notStrictEqual(inp.style.display, 'none');
   sel.value = 'KG'; w.eval('osUnitPick()'); assert.strictEqual(inp.value, 'KG'); assert.strictEqual(inp.style.display, 'none');
   sel.value = '__other'; w.eval('osUnitPick()'); assert.notStrictEqual(inp.style.display, 'none');
+});
+
+test('choosing a product pre-selects its first SKU not yet added and lists the added ones', () => {
+  const { w } = setup('seller');
+  w.eval("showMsg = function(){}; linkOpts = []; stockProds = { A: { name:'Cover 6kg', groupName:'Cover', variant:'6kg', sku:'C-6', unit:'pc', gstRate:5 }, B: { name:'Cover 9kg', groupName:'Cover', variant:'9kg', sku:'C-9', unit:'pc', gstRate:5 } }; items = [{ id:'I1', sku:'C-6', name:'6kg', group:'Cover' }];");
+  w.eval("osResetForm(); osFillGroupSel('')");
+  w.document.getElementById('cGroupSel').value = 'Cover'; w.eval('osGroupPick()');
+  assert.strictEqual(w.document.getElementById('cSku').value, 'C-9');
+  assert.strictEqual(w.document.getElementById('cName').value, '9kg');
+  assert.strictEqual(w.document.getElementById('cMaster').value, 'B');
+  assert.match(w.document.getElementById('cGroupInfo').textContent, /C-6/);
 });
