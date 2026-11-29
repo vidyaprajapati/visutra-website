@@ -357,10 +357,14 @@
         <div class="grid3">
           <div class="field"><label>Product *</label><select id="pGroupSel" onchange="onProductPick()"><option value="">Select product…</option></select></div>
           <div class="field" id="pGroupNewWrap" style="display:none"><label>New product name *</label><input id="pGroup" placeholder="e.g. Bed sheet Printed" oninput="updateProductName()"></div>
-          <div class="field"><label>Size / variant</label><input id="pVariant" placeholder="e.g. 72x95 (leave empty if none)" oninput="updateProductName()"></div>
+          <div class="field"><label>Size / variant <span style="text-transform:none;color:var(--muted)">(pick from Purchase Products, or type)</span></label>
+            <select id="pVariantSel" onchange="onProductVariantPick()" style="margin-bottom:6px"><option value="">Pick from my Purchase Products…</option></select>
+            <input id="pVariant" placeholder="e.g. 72x95 (leave empty if none)" oninput="updateProductName()"></div>
         </div>
         <div class="grid3">
-          <div class="field"><label>SKU code *</label><input id="pSku" placeholder="e.g. BSP-2"></div>
+          <div class="field"><label>SKU code * <span style="text-transform:none;color:var(--muted)">(pick from Order Sheet, or type)</span></label>
+            <select id="pSkuSel" onchange="onProductSkuPick()" style="margin-bottom:6px"><option value="">Pick from Order Sheet SKUs…</option></select>
+            <input id="pSku" placeholder="e.g. BSP-2"></div>
           <div class="field"><label>HSN / SAC code</label><input id="pHsn"></div>
           <div class="field"><label>Unit</label><input id="pUnit" placeholder="e.g. PCS, NOS, KG"></div>
         </div>

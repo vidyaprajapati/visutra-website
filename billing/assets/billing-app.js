@@ -5,6 +5,8 @@ let customersCache = [];
 let lineItems = []; // {productId, name, hsn, unit, qty, rate, discount, gstRate}
 let suppliersCache = [];
 let purchaseProductsCache = [];
+let orderSkuCache = [];          // SKUs added in Order Sheet (PDF with photos) — offered when adding a Product
+let pendingOrderItemId = '', pendingPurchaseId = '';
 let purchasesCache = [];
 let paymentsCache = [];
 let purchaseLineItems = []; // {productId, name, unit, qty, rate, gstRate} -- productId refers to purchaseProductsCache, NOT the billing Products list
@@ -364,6 +366,52 @@ async function loadProducts(){
   renderStockDropdowns();
   renderStockTable();
   try{ if(window.vtLowStock) window.vtLowStock(productsCache); }catch(e){ console.warn('Low-stock alert failed:', e); }
+  renderProductSourceDropdowns();
+  loadOrderSkus();
+}
+/* ---- Product Master: variants from Purchase Products, SKUs from the Order Sheet ---- */
+async function loadOrderSkus(){
+  try{
+    const snap = await db.collection('users').doc(currentUser.uid).collection('orderItems').get();
+    orderSkuCache = snap.docs.map(d => { const x = d.data(); return { id: d.id, sku: String(x.sku || '').toUpperCase(), name: x.name || '', group: x.group || '', unit: x.unit || '', gstRate: x.gstRate || 0, hsn: x.hsn || '', masterId: x.masterId || '' }; }).filter(x => x.sku);
+    renderProductSourceDropdowns();
+  }catch(e){ console.warn('Order Sheet SKUs could not be loaded:', e); }
+}
+function renderProductSourceDropdowns(){
+  const vs = document.getElementById('pVariantSel'), ss = document.getElementById('pSkuSel'); if(!vs || !ss) return;
+  const g = currentProductGroup(), editId = document.getElementById('pEditId').value;
+  vs.innerHTML = '<option value="">Pick from my Purchase Products…</option>' + purchaseProductsCache.map(pp => `<option value="${esc(pp.id)}">${esc(pp.name)}${pp.linkedProductId ? ' ✓ linked' : ''}</option>`).join('');
+  const usedSku = new Set(productsCache.filter(p => p.id !== editId && p.sku).map(p => String(p.sku).toUpperCase()));
+  const free = orderSkuCache.filter(o => !usedSku.has(o.sku)).sort((a, b) => ((b.group === g) - (a.group === g)) || a.sku.localeCompare(b.sku, undefined, { numeric: true }));
+  ss.innerHTML = '<option value="">Pick from Order Sheet SKUs…</option>' + free.map(o => `<option value="${esc(o.id)}">${esc(o.sku)} — ${esc(o.name)}${o.group ? ' (' + esc(o.group) + ')' : ''}</option>`).join('');
+  ss.style.display = free.length ? '' : 'none'; vs.style.display = purchaseProductsCache.length ? '' : 'none';
+}
+function onProductVariantPick(){
+  const pp = purchaseProductsCache.find(x => x.id === document.getElementById('pVariantSel').value); pendingPurchaseId = pp ? pp.id : '';
+  if(!pp) return;
+  const g = currentProductGroup();
+  let v = pp.name || '';
+  if(g){ const stripped = v.replace(new RegExp(g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'ig'), '').replace(/\s+/g, ' ').trim(); if(stripped) v = stripped; }
+  document.getElementById('pVariant').value = v;
+  if(!document.getElementById('pHsn').value && pp.hsn) document.getElementById('pHsn').value = pp.hsn;
+  if(!document.getElementById('pUnit').value && pp.unit) document.getElementById('pUnit').value = pp.unit;
+  updateProductName();
+}
+function onProductSkuPick(){
+  const o = orderSkuCache.find(x => x.id === document.getElementById('pSkuSel').value); pendingOrderItemId = o ? o.id : '';
+  if(!o) return;
+  document.getElementById('pSku').value = o.sku;
+  const sel = document.getElementById('pGroupSel');
+  if(!currentProductGroup() && o.group){
+    if([...sel.options].some(x => x.value === o.group)) sel.value = o.group; else { sel.value = '__new'; document.getElementById('pGroup').value = o.group; }
+    onProductPick();
+  }
+  if(!document.getElementById('pVariant').value.trim() && o.name && (!o.group || o.group === currentProductGroup())) document.getElementById('pVariant').value = o.name;
+  if(!document.getElementById('pHsn').value && o.hsn) document.getElementById('pHsn').value = o.hsn;
+  if(!document.getElementById('pUnit').value && o.unit) document.getElementById('pUnit').value = o.unit;
+  const gs = document.getElementById('pGst');
+  if(gs.value === '0' && o.gstRate){ if(![...gs.options].some(x => Number(x.value) === Number(o.gstRate))) gs.insertAdjacentHTML('beforeend', `<option value="${Number(o.gstRate)}">${Number(o.gstRate)}%</option>`); gs.value = String(Number(o.gstRate)); updateProductExclusivePreview(); }
+  updateProductName();
 }
 /* ---- Product Master: pick the PRODUCT from a dropdown, then add its SKU/variant ---- */
 function productGroupNames(){
@@ -400,6 +448,7 @@ function onProductPick(){
     }
   }
   updateProductName();
+  renderProductSourceDropdowns();
 }
 function renderProducts(){
   document.getElementById('productsTable').innerHTML = productsCache.map(p => {
@@ -437,6 +486,7 @@ async function saveProduct(){
   const gstRate = parseFloat(document.getElementById('pGst').value);
   const exclPrice = Math.round((gstRate ? inclPrice / (1 + gstRate/100) : inclPrice) * 100) / 100;
   const existing = id ? productsCache.find(p => p.id === id) : null;
+  let savedId = id || '';
   const data = {
     name: document.getElementById('pName').value.trim(),
     groupName: document.getElementById('pGroup').value.trim(),
@@ -460,7 +510,18 @@ async function saveProduct(){
     // would undo that.
     const { stock, active, buyerVisibility, ...formFields } = data;
     await col.doc(id).set(formFields, { merge: true });
-  } else { await col.add(data); }
+  } else { savedId = (await col.add(data)).id; }
+  // map back: the chosen Order Sheet SKU (or any Order Sheet SKU with the same code) now points to this product, and a chosen Purchase Product is linked to it
+  try{
+    const sku = data.sku.toUpperCase(), uid = currentUser.uid;
+    const os = orderSkuCache.find(o => o.id === pendingOrderItemId) || orderSkuCache.find(o => sku && o.sku === sku && !o.masterId);
+    if(os && savedId) await db.collection('users').doc(uid).collection('orderItems').doc(os.id).set({ masterId: savedId }, { merge: true });
+    const pp = purchaseProductsCache.find(x => x.id === pendingPurchaseId);
+    if(pp && savedId && !pp.linkedProductId) await db.collection('users').doc(uid).collection('purchaseProducts').doc(pp.id).set({ linkedProductId: savedId }, { merge: true });
+    if(pp && savedId && pp.linkedProductId !== savedId && !pp.linkedProductId) pp.linkedProductId = savedId;
+  }catch(e){ console.warn('Could not map the product back:', e); }
+  pendingOrderItemId = ''; pendingPurchaseId = '';
+  ['pVariantSel','pSkuSel'].forEach(f => { const el = document.getElementById(f); if(el) el.value = ''; });
   ['pName','pGroup','pVariant','pHsn','pUnit','pSku','pPriceIncl','pPrice','pReorderLevel','pEditId'].forEach(f => document.getElementById(f).value = '');
   document.getElementById('pGroupNewWrap').style.display = 'none'; document.getElementById('pGroupSel').value = '';
   document.getElementById('pGst').value = '0';
@@ -473,7 +534,7 @@ async function saveProduct(){
 }
 function editProduct(id){
   const p = productsCache.find(x => x.id === id);
-  document.getElementById('pEditId').value = id;
+  document.getElementById('pEditId').value = id; pendingOrderItemId = ''; pendingPurchaseId = '';
   { const g = (p.groupName || '').trim() || p.name; renderProductGroupDropdown(g); document.getElementById('pGroupSel').value = g; document.getElementById('pGroupNewWrap').style.display = 'none'; document.getElementById('pGroup').value = g; }
   document.getElementById('pVariant').value = p.variant || '';
   document.getElementById('pName').value = p.name;
@@ -488,6 +549,7 @@ function editProduct(id){
   gstSel.value = String(Number(p.gstRate));
   document.getElementById('pReorderLevel').value = p.reorderLevel || 0;
   updateProductExclusivePreview();
+  renderProductSourceDropdowns();
 }
 async function deleteProduct(id){
   if(!confirm('Delete this product?')) return;
@@ -1634,6 +1696,7 @@ async function loadPurchaseProducts(){
   await autoLinkPurchaseProducts();
   renderPurchaseProducts();
   renderPurchaseProductDropdowns();
+  renderProductSourceDropdowns();
 }
 function renderPurchaseProducts(){
   document.getElementById('purchaseProductsTable').innerHTML = purchaseProductsCache.map(p => {
