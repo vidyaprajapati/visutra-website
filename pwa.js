@@ -15,6 +15,9 @@ if('serviceWorker' in navigator){
     if(new URLSearchParams(location.search).get('source') === 'app') sessionStorage.setItem('vtApp', '1');
     app = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true ||
           (document.referrer || '').indexOf('android-app://') === 0 || /VISUTRA-App/.test(navigator.userAgent) || sessionStorage.getItem('vtApp') === '1';
+    /* Phone-sized screen in an ordinary browser (e.g. Chrome on mobile) -> app look on the signed-in tool pages.
+       Chrome's "Desktop site" switch gives a ~980px-wide page, so it automatically shows the normal desktop layout. */
+    if(!app && /^\/(billing|tools)\//.test(location.pathname) && window.matchMedia && matchMedia('(max-width:820px)').matches && sessionStorage.getItem('vtNoApp') !== '1') app = true;
   }catch(e){}
   if(!app) return;
   document.documentElement.classList.add('vt-app');
