@@ -5,7 +5,18 @@
   var P = location.pathname;
   if(/\/(login|reset-password|complete-profile)\.html$|\/admin\.html$|\/supplier\/login\.html$/.test(P)) { document.documentElement.classList.add('vt-app-bare'); }
 
+  /* Inside the NATIVE VISUTRA app (it adds "VISUTRA-Native" to the user agent, or opens ?native=1) the app already has its own
+     top bar and bottom bar, so the website's bars are hidden — only the page content is shown. */
+  var native = false;
+  try{
+    if(new URLSearchParams(location.search).get('native') === '1') sessionStorage.setItem('vtNative', '1');
+    native = /VISUTRA-Native/.test(navigator.userAgent) || sessionStorage.getItem('vtNative') === '1';
+  }catch(e){}
+  if(native) document.documentElement.classList.add('vt-native');
+
   var css = [
+    '.vt-native #vtBar,.vt-native #vtTabs,.vt-native #vtTop{display:none !important}',
+    '.vt-native body{padding-top:0 !important;padding-bottom:calc(12px + env(safe-area-inset-bottom)) !important}',
     '.vt-app *{-webkit-tap-highlight-color:transparent}',
     '.vt-app body{overscroll-behavior-y:contain;animation:vtIn .18s ease-out;padding-bottom:calc(68px + env(safe-area-inset-bottom))}',
     '.vt-app-bare body{padding-bottom:0}',

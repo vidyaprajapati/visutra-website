@@ -169,6 +169,7 @@ const VT_BUYER_NAV = [
   { view: 'dashboard', href: 'buyer/dashboard.html', label: 'Dashboard' },
   { view: 'my-sellers', href: 'buyer/my-sellers.html', label: 'My Sellers' },
   { view: 'place-order', href: 'buyer/place-order.html', label: 'Place Order' },
+  { view: 'order-sheet', href: 'order-sheet.html?side=buyer', label: 'Order Sheet (PDF with photos)' },
   { view: 'label-order', href: 'buyer/label-order.html', label: 'Label-Based Auto Order' },
   { view: 'buyer-sku-master', href: 'buyer/buyer-sku-master.html', label: 'Buyer SKU Master' },
   { view: 'my-orders', href: 'buyer/my-orders.html', label: 'My Orders' },
@@ -531,6 +532,7 @@ function vtMountToolsBar(mount, siteRoot) {
   if (!topbar) return;            // free-tool pages have their own header
   const bar = document.createElement('div');
   bar.id = 'vtToolsBar';
+  bar.className = 'vt-webonly';   // hidden inside the app (see app-shell.js)
   bar.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 24px;background:#FFF4DF;border-bottom:1px solid #E9D9B4;font-family:system-ui,sans-serif;font-size:12.5px;color:#4A3F2E';
   const pill = 'display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border:1px solid #E0C98F;border-radius:999px;background:#fff;color:#1F1B16;text-decoration:none;font-weight:600;white-space:nowrap';
   bar.innerHTML = '<b style="margin-right:2px">🧰 Free tools</b>' +
