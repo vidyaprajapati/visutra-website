@@ -118,6 +118,11 @@
           <p class="sub" style="margin:4px 0 8px">Choose several photos. Each becomes a product — the file name is used as the name and SKU; you can fix the details afterwards.</p>
           <input type="file" id="cBulk" accept="image/*" multiple onchange="osBulkAdd(this)">
         </div>
+        <div style="margin-top:12px;padding:12px 14px;background:var(--ivory);border-radius:12px">
+          <b>Map to Product Master</b> <span id="cUnmapped" style="color:var(--muted)"></span>
+          <p class="sub" style="margin:4px 0 8px">Every SKU here should also exist in your <span id="cMasterName">Product Master</span>, so stock, invoices and orders use the same SKU. One tap links the matching ones and adds the missing ones.</p>
+          <button class="btn small" type="button" id="cMapAll" onclick="osMapAll()">Map all my products now</button>
+        </div>
         <h3 style="font-family:var(--display);font-size:16px;margin:18px 0 6px">My products <span id="cCount" style="color:var(--muted);font-weight:400"></span></h3>
         <div class="field"><input id="cSearch" placeholder="Search my products" oninput="osRenderCatalog()"></div>
         <div id="cList"></div>
@@ -323,6 +328,7 @@ async function osPlaceRealOrder(r, lines, orderNo){
 }
 /* ---------- catalog ---------- */
 function osRenderCatalog(){
+  osShowUnmapped();
   const q = ($('cSearch').value || '').trim().toLowerCase();
   $('cCount').textContent = items.length ? '(' + items.length + ')' : '';
   const list = items.filter(i => !q || String(i.sku || '').toLowerCase().includes(q) || String(i.name || '').toLowerCase().includes(q) || String(i.group || '').toLowerCase().includes(q));
@@ -483,11 +489,85 @@ function osEdit(id){
   photo = i.imageData ? { data: i.imageData, w: i.imgW, h: i.imgH } : null; sharedPhoto = (!i._ownImg && i.imageRef) ? i.imageRef : ''; osShowPrev(i.imageData || null); osFillPhotoSel(sharedPhoto);
   $('osFormTitle').textContent = 'Edit product'; window.scrollTo({ top: 0, behavior: 'smooth' });
 }
+/* ---------- keep every Order Sheet SKU in the Product Master ---------- */
+function osJoinName(group, variant){
+  group = String(group || '').trim(); variant = String(variant || '').trim();
+  if(!variant) return group; if(!group) return variant;
+  return variant.toLowerCase().startsWith(group.toLowerCase()) ? variant : (group + ' ' + variant);
+}
+/* Finds the master record for an item (by SKU, or a no-SKU master with the same name), or creates it.
+   opts.create=false only looks. Returns { id, how:'linked'|'sku-set'|'created' } or null. Updates the local caches. */
+async function osEnsureMaster(it, opts){
+  const sku = String(it.sku || '').toUpperCase(), FV = firebase.firestore.FieldValue;
+  if(SIDE === 'buyer'){
+    let m = linkOpts.find(o => o.id && String(o.buyerSku || '').toUpperCase() === sku && sku);
+    if(m) return { id: m.id, how: 'linked' };
+    const full = osJoinName(it.group, it.name).toLowerCase();
+    m = linkOpts.find(o => o.id && !o.buyerSku && o.pname && (String(o.pname).toLowerCase() === full || String(o.pname).toLowerCase() === String(it.name).toLowerCase()));
+    if(m){ if(opts.create === false) return null; await col('buyerSkuMappings').doc(m.id).set({ buyerSku: sku, groupName: it.group || '', updatedAt: FV.serverTimestamp() }, { merge: true }); m.buyerSku = sku; return { id: m.id, how: 'sku-set' }; }
+    if(opts.create === false) return null;
+    const ref = col('buyerSkuMappings').doc();
+    await ref.set({ linkType: 'OWN', sellerId: currentUser.uid, sellerName: 'Not linked (own product)', productId: 'own_' + ref.id,
+      productName: it.name, buyerSku: sku, groupName: it.group || '', sellerProductName: '', sellerSku: '',
+      amazonSku: '', meeshoSku: '', flipkartSku: '', inactiveSkus: [], status: 'ACTIVE', stock: 0, reorderLevel: 0,
+      createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() });
+    linkOpts.push({ id: ref.id, name: it.name, pname: it.name, group: it.group || '', buyerSku: sku });
+    return { id: ref.id, how: 'created' };
+  }
+  let id = Object.keys(stockProds).find(k => String(stockProds[k].sku || '').toUpperCase() === sku && sku);
+  if(id) return { id, how: 'linked' };
+  const full = osJoinName(it.group, it.name).toLowerCase();
+  id = Object.keys(stockProds).find(k => !String(stockProds[k].sku || '').trim() && String(stockProds[k].name || '').toLowerCase() === full);
+  if(id){ if(opts.create === false) return null; await col('products').doc(id).set({ sku, variant: it.name, groupName: it.group || '' }, { merge: true }); stockProds[id].sku = sku; return { id, how: 'sku-set' }; }
+  if(opts.create === false) return null;
+  const data = { name: osJoinName(it.group, it.name), groupName: it.group || '', variant: it.name, hsn: it.hsn || '', unit: it.unit || 'PCS', sku,
+    price: 0, gstRate: Number(it.gstRate) || 0, reorderLevel: 0, stock: 0, active: true, buyerVisibility: false };
+  const ref = await col('products').add(data);
+  stockProds[ref.id] = data; return { id: ref.id, how: 'created' };
+}
+function osUnmappedCount(){ return items.filter(i => !i.masterId).length; }
+function osShowUnmapped(){
+  const n = osUnmappedCount(), el = $('cUnmapped'); if(!el) return;
+  $('cMasterName').textContent = SIDE === 'buyer' ? 'Buyer SKU Master' : 'Product Master';
+  el.textContent = n ? `— ${n} of ${items.length} not mapped yet` : '— all mapped ✓';
+  $('cMapAll').style.display = n ? '' : 'none';
+}
+async function osMapAll(){
+  const todo = items.filter(i => !i.masterId && i.sku && i.name);
+  if(!todo.length){ showMsg('Every product is already mapped.', true); return; }
+  let willLink = 0, willAdd = 0;
+  for(const i of todo){ const r = await osEnsureMaster(i, { create: false }); if(r) willLink++; else willAdd++; }
+  const where = SIDE === 'buyer' ? 'Buyer SKU Master' : 'Product Master';
+  if(!confirm(`${todo.length} product${todo.length > 1 ? 's are' : ' is'} not in your ${where}.\n\nLink to existing: ${willLink}\nAdd as new: ${willAdd}${SIDE === 'seller' && willAdd ? '\n(new ones start with price 0 and stock 0 — set the selling price in Product Master)' : ''}\n\nContinue?`)) return;
+  const btn = $('cMapAll'); btn.disabled = true; let done = 0, failed = 0;
+  for(const i of todo){
+    try{
+      btn.textContent = `Mapping ${done + failed + 1} of ${todo.length}…`;
+      const r = await osEnsureMaster(i, {}); if(!r){ failed++; continue; }
+      await col('orderItems').doc(i.id).set({ masterId: r.id }, { merge: true }); i.masterId = r.id; done++;
+    }catch(e){ failed++; }
+  }
+  btn.disabled = false; btn.textContent = 'Map all my products now';
+  await osLoad(); osTabs(); osRenderCatalog(); osShowUnmapped();
+  showMsg(`${done} product${done === 1 ? '' : 's'} mapped to ${where}.${failed ? ` ${failed} could not be mapped — open them with Edit.` : ''}`, !failed);
+}
 async function osSaveProduct(){
   const id = $('cId').value, sku = $('cSku').value.trim().toUpperCase(), name = $('cName').value.trim();
   if(!sku || !name){ showMsg('SKU and product name are required.', false); return; }
   if(items.some(i => i.id !== id && String(i.sku || '').toUpperCase() === sku)){ showMsg(`SKU ${sku} is already used by another product.`, false); return; }
-  const masterId = $('cMaster').value || '', group = osGroupValue();
+  let masterId = $('cMaster').value || ''; const group = osGroupValue();
+  let ensuredNote = '';
+  if(!masterId){
+    const where = SIDE === 'buyer' ? 'Buyer SKU Master' : 'Product Master';
+    try{
+      const found = await osEnsureMaster({ sku, name, group, unit: ($('cUnit').value.trim() || 'PCS').toUpperCase(), gstRate: parseFloat($('cGst').value) || 0, hsn: (linkOpts.find(o => o.id === $('cLink').value) || {}).hsn || '' }, { create: false });
+      if(found){ masterId = found.id; ensuredNote = ` Linked to ${where}.`; }
+      else if(confirm(`${sku} is not in your ${where} yet.\n\nAdd it there too, so stock, invoices and orders use the same SKU?${SIDE === 'seller' ? '\n(It starts with price 0 and stock 0 — set the selling price later in Product Master.)' : ''}`)){
+        const made = await osEnsureMaster({ sku, name, group, unit: ($('cUnit').value.trim() || 'PCS').toUpperCase(), gstRate: parseFloat($('cGst').value) || 0, hsn: (linkOpts.find(o => o.id === $('cLink').value) || {}).hsn || '' }, {});
+        if(made){ masterId = made.id; ensuredNote = ` Added to ${where}.`; }
+      }
+    }catch(e){ showMsg('Could not add it to the master: ' + e.message, false); return; }
+  }
   const data = { masterId, sku, name, group, colour: $('cColour').value.trim(), link: $('cLink').value || '', rate: parseFloat($('cRate').value) || 0, gstRate: parseFloat($('cGst').value) || 0, priceMode: $('cMode').value, hsn: (linkOpts.find(o => o.id === $('cLink').value) || {}).hsn || '', unit: ($('cUnit').value.trim() || 'PCS').toUpperCase(), description: $('cDesc').value.trim(), imageData: photo && !sharedPhoto ? photo.data : '', imageRef: sharedPhoto || '', imgW: photo ? photo.w : 0, imgH: photo ? photo.h : 0, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
   try{
     let masterNote = '';
@@ -503,7 +583,7 @@ async function osSaveProduct(){
           }
         }
       } else if(stockProds[masterId]){
-        const x = stockProds[masterId], newName = group && name ? (group + ' ' + name).replace(/\s+/g, ' ').trim() : (name || group);
+        const x = stockProds[masterId], newName = osJoinName(group, name);
         const clash = Object.keys(stockProds).find(k => k !== masterId && String(stockProds[k].sku || '').toUpperCase() === sku);
         if(clash){ showMsg(`SKU ${sku} is already used by "${stockProds[clash].name}" in your Product Master.`, false); return; }
         const changed = String(x.sku || '').toUpperCase() !== sku || (x.variant || x.name || '') !== name || ((x.groupName || '').trim() || x.name || '') !== group;
@@ -515,7 +595,7 @@ async function osSaveProduct(){
       }
     }
     if(id) await col('orderItems').doc(id).set(data, { merge: true }); else await col('orderItems').add(data);
-    showMsg(`${sku} saved.${masterNote}`, true); await osLoad(); osResetForm(); osTabs(); osRenderCatalog();
+    showMsg(`${sku} saved.${masterNote || ensuredNote}`, true); await osLoad(); osResetForm(); osTabs(); osRenderCatalog();
   }catch(e){ showMsg('Could not save: ' + e.message, false); }
 }
 async function osDelete(id){

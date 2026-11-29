@@ -381,7 +381,7 @@ function currentProductGroup(){
 }
 function updateProductName(){
   const g = currentProductGroup(), v = document.getElementById('pVariant').value.trim();
-  document.getElementById('pName').value = g ? (g + (v ? ' ' + v : '')) : '';
+  document.getElementById('pName').value = g ? ((v && v.toLowerCase().startsWith(g.toLowerCase())) ? v : (g + (v ? ' ' + v : ''))) : (v || '');   // never repeat the product name
 }
 function onProductPick(){
   const sel = document.getElementById('pGroupSel'), isNew = sel.value === '__new';

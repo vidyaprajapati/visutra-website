@@ -155,7 +155,7 @@ test('master sync: master edits show in order items; saving an item writes back 
 
 test('one photo can serve many SKUs: stored once, others reference it', async () => {
   const { w } = setup('seller');
-  w.eval("showMsg = function(){}; confirm = function(){ return true; }; linkOpts = []; stockProds = {};");
+  w.eval("showMsg = function(){}; confirm = function(){ return false; }; linkOpts = []; stockProds = {};");
   w.eval("items = [{ id:'A', sku:'BS-1', name:'60x90', group:'Bed sheet', imageData:'data:image/jpeg;base64,AAA', imgW:10, imgH:10 }, { id:'B', sku:'BS-2', name:'72x95', group:'Bed sheet', imageData:'', imageRef:'A' }]; osResolveImages();");
   assert.strictEqual(w.eval('items[1].imageData'), 'data:image/jpeg;base64,AAA');   // B shows A's photo
   assert.strictEqual(w.eval('items[1]._ownImg'), false);
@@ -218,4 +218,29 @@ test('choosing a product pre-selects its first SKU not yet added and lists the a
   assert.strictEqual(w.document.getElementById('cName').value, '9kg');
   assert.strictEqual(w.document.getElementById('cMaster').value, 'B');
   assert.match(w.document.getElementById('cGroupInfo').textContent, /C-6/);
+});
+
+test('an Order Sheet SKU that is not in the Product Master is added there (or linked) and mapped', async () => {
+  const { w } = setup('seller');
+  w.eval("showMsg = function(){}; confirm = function(){ return true; }; linkOpts = []; osLoad = async function(){};");
+  w.eval("stockProds = { P1: { name:'Bedsheet 72x95', sku:'', groupName:'', variant:'' }, P2: { name:'Fridge Top', sku:'FT-1' } };");
+  w.eval("var __adds = [], __sets = []; col = function(n){ return { doc: function(id){ return { set: async function(d){ __sets.push({ n, id, d }); } }; }, add: async function(d){ __adds.push({ n, d }); return { id: 'NEW' + __adds.length }; } }; };");
+  // 1) same SKU already in master -> linked, nothing created
+  let r = await w.eval("osEnsureMaster({ sku:'ft-1', name:'Fridge Top', group:'Fridge Top' }, {})");
+  assert.deepStrictEqual([r.id, r.how], ['P2', 'linked']);
+  // 2) master product without SKU and same name -> SKU set on it
+  r = await w.eval("osEnsureMaster({ sku:'BS-72', name:'72x95', group:'Bedsheet' }, {})");
+  assert.deepStrictEqual([r.id, r.how], ['P1', 'sku-set']);
+  assert.strictEqual(w.eval('__sets[0].d.sku'), 'BS-72');
+  // 3) unknown SKU -> created in products with the Product Master shape
+  r = await w.eval("osEnsureMaster({ sku:'FA46-6', name:'6kg Top Load', group:'Washing Machine Cover', unit:'ROLL', gstRate:5 }, {})");
+  assert.strictEqual(r.how, 'created');
+  const d = w.eval('__adds[0].d');
+  assert.deepStrictEqual([d.sku, d.groupName, d.variant, d.name, d.unit, d.stock, d.price, d.active, d.buyerVisibility], ['FA46-6', 'Washing Machine Cover', '6kg Top Load', 'Washing Machine Cover 6kg Top Load', 'ROLL', 0, 0, true, false]);
+  // no duplicated words when variant already starts with the product name
+  assert.strictEqual(w.eval("osJoinName('Washing Machine Cover', 'Washing Machine Cover')"), 'Washing Machine Cover');
+  // 4) Map all: every unmapped item gets a masterId
+  w.eval("items = [{ id:'I1', sku:'ZZ-1', name:'Zed', group:'Zed' }, { id:'I2', sku:'FT-1', name:'Fridge Top', group:'Fridge Top', masterId:'P2' }]; $ = id => document.getElementById(id);");
+  await w.eval('osMapAll()');
+  assert.ok(w.eval("items[0].masterId"));
 });
