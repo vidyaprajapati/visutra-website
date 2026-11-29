@@ -68,7 +68,12 @@ public class AndroidBridge {
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             if (!(context instanceof android.app.Activity)) send.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             boolean started = false;
-            if (phone != null && !phone.isEmpty()) {
+            if ("GROUP".equals(phone)) {   // WhatsApp's own "Send to" screen opens: pick the group (or any chat) there
+                for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
+                    try { Intent i = new Intent(send); i.setPackage(pkg); context.startActivity(i); started = true; break; }
+                    catch (android.content.ActivityNotFoundException ignored) { }
+                }
+            } else if (phone != null && !phone.isEmpty()) {
                 send.putExtra("jid", phone + "@s.whatsapp.net");
                 for (String pkg : new String[]{"com.whatsapp", "com.whatsapp.w4b"}) {
                     try { Intent i = new Intent(send); i.setPackage(pkg); context.startActivity(i); started = true; break; }

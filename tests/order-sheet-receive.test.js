@@ -185,3 +185,14 @@ test('AI fill from photo fills only empty fields and never saves', async () => {
   await w.eval('osAiFill()');
   assert.strictEqual(w.document.getElementById('cName').value, 'My own name');                 // not overwritten
 });
+
+test('WhatsApp group: the group option sends no number and tells the app to open WhatsApp\'s chooser', async () => {
+  const { w } = setup('seller');
+  w.eval("showMsg = function(){};");
+  w.document.getElementById('osPhone').value = '9876543210';
+  const cb = w.document.getElementById('osGroup'); cb.checked = true; w.eval('osGroupToggle()');
+  assert.strictEqual(w.document.getElementById('osPhone').disabled, true);
+  assert.strictEqual(w.document.getElementById('osPhone').value, '');
+  cb.checked = false; w.eval('osGroupToggle()');
+  assert.strictEqual(w.document.getElementById('osPhone').disabled, false);
+});

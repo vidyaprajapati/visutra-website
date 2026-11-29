@@ -45,7 +45,8 @@
       <div id="paneOrder">
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
           <div class="field"><label id="osToLabel">Send to</label><select id="osTo" onchange="osOnRecipient()"><option value="">Select…</option></select></div>
-          <div class="field"><label>WhatsApp number</label><input id="osPhone" inputmode="tel" placeholder="10-digit number (optional)"></div>
+          <div class="field"><label>WhatsApp number</label><input id="osPhone" inputmode="tel" placeholder="10-digit number (optional)">
+            <label style="display:flex;gap:6px;align-items:center;margin-top:6px;text-transform:none;letter-spacing:0;font-size:13px"><input type="checkbox" id="osGroup" onchange="osGroupToggle()"> Send to a WhatsApp <b>group</b> (pick it in WhatsApp)</label></div>
           <div class="field"><label>PDF layout</label><select id="osLayout" onchange="try{localStorage.setItem('vt_os_layout',this.value)}catch(e){}"><option value="cards">Photo cards (large photos)</option><option value="table">Compact table (15–20 items per page)</option></select></div>
         </div>
         <div id="osPlaceWrap" class="hidden" style="margin:4px 0 10px;padding:10px 12px;border:1px solid #cfe9d6;background:#f0faf3;border-radius:12px;font-size:13.5px">
@@ -201,7 +202,8 @@ function osPlaceState(){
 }
 function osOnRecipient(){ osPlaceState();
   const r = recips.find(x => x.key === $('osTo').value);
-  if(r && r.phone) $('osPhone').value = r.phone;
+  if($('osGroup').checked){ /* group chosen: no number needed */ }
+  else if(r && r.phone) $('osPhone').value = r.phone;
   else if(r){ let saved = ''; try{ saved = localStorage.getItem('vt_os_phone_' + r.key) || ''; }catch(e){} $('osPhone').value = saved; }
 }
 
@@ -284,13 +286,18 @@ async function osGenerate(mode){
     const hs = await col('orderSheets').get(); osHist = hs.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
     if(mode === 'download'){ window.vtStatement.download(out.blob, out.name); showMsg(`PDF ${orderNo} downloaded and saved in History.${osPlacedText(placedInfo)}`, true); }
     else {
-      const res = await window.vtStatement.sharePdf({ blob: out.blob, name: out.name, phone, text });
+      const res = await window.vtStatement.sharePdf({ blob: out.blob, name: out.name, phone, text, group: $('osGroup').checked });
       showMsg(res === 'cancelled' ? 'Sharing cancelled — the order is saved in History.' : res === 'fallback' ? 'PDF downloaded and WhatsApp opened — attach the PDF in the chat.' : `Order ${orderNo} shared.${osPlacedText(placedInfo)}`, true);
     }
   }catch(err){ showMsg('Could not create the PDF: ' + err.message, false); }
   btns.forEach(b => b.disabled = false);
 }
 
+function osGroupToggle(){
+  const g = $('osGroup').checked; $('osPhone').disabled = g; if(g) $('osPhone').value = '';
+  $('osPhone').placeholder = g ? 'Not needed — you choose the group in WhatsApp' : '10-digit number (optional)';
+  try{ localStorage.setItem('vt_os_group', g ? '1' : ''); }catch(e){}
+}
 function osPlacedText(pi){ return pi ? (pi.orderNumber ? ` Also placed in the seller's portal as ${pi.orderNumber} (${pi.ids.size} item${pi.ids.size > 1 ? 's' : ''})${pi.skipped ? `; ${pi.skipped} item${pi.skipped > 1 ? 's are' : ' is'} not linked to the seller's SKU so only in the PDF` : ''}.` : ` Not placed in the portal: ${pi.reason}`) : ''; }
 /* Real order for a linked VISUTRA seller: only items linked (Buyer SKU Master) to THAT seller's product SKU. */
 async function osPlaceRealOrder(r, lines, orderNo){
@@ -630,6 +637,7 @@ auth.onAuthStateChanged(async user => {
   }catch(err){ showMsg('Could not load: ' + err.message, false); }
   try{ const L = localStorage.getItem('vt_os_layout'); if(L) $('osLayout').value = L; }catch(e){}
   osResetForm(); osFillGroupSel(''); osQuickFill(); osTabs(); osRenderPick();
+  try{ if(localStorage.getItem('vt_os_group') === '1'){ $('osGroup').checked = true; osGroupToggle(); } }catch(e){}
 });
 </script>
 </body>
