@@ -32,7 +32,7 @@ test('Edit purchase opens exactly as saved; saving unchanged keeps everything', 
   w.eval("editProduct('p1')"); await sleep(100);
   assert.equal($('pGst').value, '40');
   await pool.query("update docs set data = jsonb_set(data, '{stock}', '7') where path = $1", [U + '/products/p1']);
-  $('pName').value = 'WM Cover 7kg'; await w.eval('saveProduct()'); await sleep(300);
+  $('pVariant').value = '7kg'; w.eval('updateProductName()'); await w.eval('saveProduct()');  // name is built from product + variant await sleep(300);
   const p = await read(U + '/products/p1');
   assert.deepEqual([p.name, p.stock, p.gstRate, p.buyerVisibility, p.sku], ['WM Cover 7kg', 7, 40, true, 'VST-1']);
   w.eval("editSupplier('s1')"); await sleep(100); $('sPhone').value = '9999999999'; await w.eval('saveSupplier()'); await sleep(300);
