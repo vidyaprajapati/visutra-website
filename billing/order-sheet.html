@@ -94,6 +94,7 @@
             <select id="cUnitSel" onchange="osUnitPick()"><option>PCS</option><option>KG</option><option>ROLL</option><option>MTR</option><option>SET</option><option>PAIR</option><option>BOX</option><option>PACK</option><option>BUNDLE</option><option>BAG</option><option>LTR</option><option>GRAM</option><option value="__other">Other…</option></select>
             <input id="cUnit" value="PCS" placeholder="Type the unit, e.g. SHEET" style="text-transform:uppercase;display:none;margin-top:6px"></div>
         </div>
+        <div class="field"><label>Colour (type it, or use ✨ AI fill)</label><input id="cColour" placeholder="e.g. Blue, Floral print, Grey" maxlength="40"></div>
         <div class="field"><label>Description</label><textarea id="cDesc" rows="3" placeholder="Size, colour, material, any detail the seller must know"></textarea></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
           <div class="field"><label id="cLinkLabel">Link to stock item (for receiving)</label><select id="cLink"><option value="">Not linked</option></select></div>
@@ -262,7 +263,7 @@ async function osGenerate(mode){
   const btns = [$('osBtnPdf'), $('osBtnWa')]; btns.forEach(b => b.disabled = true);
   showMsg('Preparing the PDF…', true);
   try{
-    const lines = ids.map(id => { const i = items.find(x => x.id === id); return { itemId: id, group: i.group || '', sku: i.sku, name: (i.group && !String(i.name).toLowerCase().startsWith(String(i.group).toLowerCase()) ? i.group + ' – ' : '') + i.name, description: i.description || '', unit: String(i.unit || 'PCS').toUpperCase(), qty: cart[id], imageData: i.imageData || '', imgW: i.imgW, imgH: i.imgH, link: i.link || '', hsn: i.hsn || '', rate: Number(i.rate) || 0, gstRate: Number(i.gstRate) || 0, priceMode: i.priceMode || (SIDE === 'buyer' ? 'excl' : 'incl') }; });
+    const lines = ids.map(id => { const i = items.find(x => x.id === id); return { itemId: id, group: i.group || '', sku: i.sku, name: (i.group && !String(i.name).toLowerCase().startsWith(String(i.group).toLowerCase()) ? i.group + ' – ' : '') + i.name, description: i.description || '', colour: i.colour || '', unit: String(i.unit || 'PCS').toUpperCase(), qty: cart[id], imageData: i.imageData || '', imgW: i.imgW, imgH: i.imgH, link: i.link || '', hsn: i.hsn || '', rate: Number(i.rate) || 0, gstRate: Number(i.gstRate) || 0, priceMode: i.priceMode || (SIDE === 'buyer' ? 'excl' : 'incl') }; });
     const sig = r.key + '|' + lines.map(l => String(l.sku).toUpperCase() + ':' + l.qty).sort().join(',');
     const today = new Date().toISOString().slice(0, 10), dup = osHist.find(h => h.sig === sig && h.date === today);
     if(dup && !confirm(`The same order (${dup.orderNo}) was already sent to ${r.name} today.\n\nSend it again?`)){ showMsg('Cancelled — the same order was already sent today.', false); btns.forEach(b => b.disabled = false); return; }
@@ -278,7 +279,7 @@ async function osGenerate(mode){
     const hdoc = await col('orderSheets').add({ orderNo, date: new Date().toISOString().slice(0, 10), recipientKey: r.key, recipientName: r.name, note: $('osNote').value.trim(),
       sig, status: 'SENT', received: {},
       marketplaceOrderId: placedInfo ? placedInfo.orderId : '', marketplaceOrderNo: placedInfo ? placedInfo.orderNumber : '',
-      lines: lines.map(l => ({ sku: l.sku, name: l.name, unit: l.unit, qty: l.qty, link: l.link, hsn: l.hsn, rate: l.rate, gstRate: l.gstRate, priceMode: l.priceMode, placed: !!(placedInfo && placedInfo.ids.has(l.itemId)) })), totalQty: out.totalQty, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      lines: lines.map(l => ({ sku: l.sku, name: l.name, colour: l.colour || '', unit: l.unit, qty: l.qty, link: l.link, hsn: l.hsn, rate: l.rate, gstRate: l.gstRate, priceMode: l.priceMode, placed: !!(placedInfo && placedInfo.ids.has(l.itemId)) })), totalQty: out.totalQty, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
     for(const l of lines){   // remember usual quantity + how often each product is ordered
       const it = items.find(x => x.id === l.itemId);
       try{ await col('orderItems').doc(l.itemId).set({ lastQty: l.qty, lastOrdered: today, orderCount: (Number(it && it.orderCount) || 0) + 1 }, { merge: true }); }catch(e){}
@@ -326,7 +327,7 @@ function osRenderCatalog(){
   $('cCount').textContent = items.length ? '(' + items.length + ')' : '';
   const list = items.filter(i => !q || String(i.sku || '').toLowerCase().includes(q) || String(i.name || '').toLowerCase().includes(q) || String(i.group || '').toLowerCase().includes(q));
   $('cList').innerHTML = list.map(i => `<div class="os-item">${thumb(i)}
-    <div class="grow">${i.group ? `<div style="font-size:11.5px;color:var(--muted)">${esc(i.group)}</div>` : ''}<div class="sku">${esc(i.sku)}</div><div><b>${esc(i.name)}</b> <span style="color:var(--muted);font-size:12px">· ${esc(i.unit || 'PCS')}</span></div><div class="desc">${esc(i.description || '')}</div>${osMapText(i)}</div>
+    <div class="grow">${i.group ? `<div style="font-size:11.5px;color:var(--muted)">${esc(i.group)}</div>` : ''}<div class="sku">${esc(i.sku)}</div><div><b>${esc(i.name)}</b> <span style="color:var(--muted);font-size:12px">· ${esc(i.unit || 'PCS')}${i.colour ? ' · ' + esc(i.colour) : ''}</span></div><div class="desc">${esc(i.description || '')}</div>${osMapText(i)}</div>
     <div style="display:flex;gap:6px"><button class="btn small" onclick="osEdit('${i.id}')">Edit</button><button class="btn small danger" onclick="osDelete('${i.id}')">Delete</button></div></div>`).join('')
     || '<p style="color:var(--muted)">No products yet.</p>';
 }
@@ -435,7 +436,7 @@ let setUnitRaw = v => { $('cUnit').value = v; };
   inp.addEventListener('input', () => { /* typing in "Other" keeps dropdown on Other */ });
   osUnitUI();
 })();
-function osResetForm(){ ['cMaster','cId','cSku','cName','cGroup','cDesc','cFile','cRate'].forEach(f => $(f).value = ''); osFillGroupSel(''); $('cGroupNewWrap').style.display = 'none'; $('cUnit').value = 'PCS'; $('cLink').value = ''; $('cGst').value = '0'; $('cMode').value = SIDE === 'buyer' ? 'excl' : 'incl'; photo = null; sharedPhoto = ''; osShowPrev(null); osFillPhotoSel(''); $('osFormTitle').textContent = 'Add product'; }
+function osResetForm(){ ['cMaster','cId','cSku','cName','cGroup','cColour','cDesc','cFile','cRate'].forEach(f => $(f).value = ''); osFillGroupSel(''); $('cGroupNewWrap').style.display = 'none'; $('cUnit').value = 'PCS'; $('cLink').value = ''; $('cGst').value = '0'; $('cMode').value = SIDE === 'buyer' ? 'excl' : 'incl'; photo = null; sharedPhoto = ''; osShowPrev(null); osFillPhotoSel(''); $('osFormTitle').textContent = 'Add product'; }
 function osShowPrev(src){ const p = $('cPrev'); p.style.display = src ? 'block' : 'none'; if(src) p.src = src; $('cRemoveImg').classList.toggle('hidden', !src); }
 async function osPickPhoto(inp){
   const f = inp.files && inp.files[0]; if(!f) return;
@@ -455,6 +456,7 @@ async function osAiFill(){
       filled.push('product');
     }
     if(!$('cName').value.trim() && d.variant){ $('cName').value = d.variant; filled.push('variant'); }
+    if(!$('cColour').value.trim() && d.colour){ $('cColour').value = d.colour; filled.push('colour'); }
     if(!$('cDesc').value.trim() && d.description){ $('cDesc').value = d.description; filled.push('description'); }
     if(d.unit && ($('cUnit').value.trim() === '' || $('cUnit').value === 'PCS') && !$('cId').value){ $('cUnit').value = String(d.unit).toUpperCase(); }
     showMsg(filled.length ? `AI filled: ${filled.join(', ')}. Please check and correct before saving. (${out.usedToday}/${out.limit} today)` : 'AI found nothing new to fill — the fields already have values.', true);
@@ -464,7 +466,7 @@ async function osAiFill(){
 function osRemovePhoto(){ photo = null; sharedPhoto = ''; osFillPhotoSel(''); $('cFile').value = ''; osShowPrev(null); }
 function osEdit(id){
   const i = items.find(x => x.id === id); if(!i) return;
-  $('cId').value = id; $('cMaster').value = i.masterId || ''; osFillGroupSel(i.group || ''); $('cGroup').value = i.group || ''; $('cGroupNewWrap').style.display = 'none'; $('cSku').value = i.sku || ''; $('cName').value = i.name || ''; $('cUnit').value = i.unit || 'PCS'; $('cDesc').value = i.description || '';
+  $('cId').value = id; $('cMaster').value = i.masterId || ''; osFillGroupSel(i.group || ''); $('cGroup').value = i.group || ''; $('cGroupNewWrap').style.display = 'none'; $('cSku').value = i.sku || ''; $('cName').value = i.name || ''; $('cUnit').value = i.unit || 'PCS'; $('cDesc').value = i.description || ''; $('cColour').value = i.colour || '';
   $('cLink').value = i.link || ''; $('cRate').value = i.rate || ''; $('cGst').value = String(i.gstRate || 0); $('cMode').value = i.priceMode || (SIDE === 'buyer' ? 'excl' : 'incl');
   photo = i.imageData ? { data: i.imageData, w: i.imgW, h: i.imgH } : null; sharedPhoto = (!i._ownImg && i.imageRef) ? i.imageRef : ''; osShowPrev(i.imageData || null); osFillPhotoSel(sharedPhoto);
   $('osFormTitle').textContent = 'Edit product'; window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -474,7 +476,7 @@ async function osSaveProduct(){
   if(!sku || !name){ showMsg('SKU and product name are required.', false); return; }
   if(items.some(i => i.id !== id && String(i.sku || '').toUpperCase() === sku)){ showMsg(`SKU ${sku} is already used by another product.`, false); return; }
   const masterId = $('cMaster').value || '', group = osGroupValue();
-  const data = { masterId, sku, name, group, link: $('cLink').value || '', rate: parseFloat($('cRate').value) || 0, gstRate: parseFloat($('cGst').value) || 0, priceMode: $('cMode').value, hsn: (linkOpts.find(o => o.id === $('cLink').value) || {}).hsn || '', unit: ($('cUnit').value.trim() || 'PCS').toUpperCase(), description: $('cDesc').value.trim(), imageData: photo && !sharedPhoto ? photo.data : '', imageRef: sharedPhoto || '', imgW: photo ? photo.w : 0, imgH: photo ? photo.h : 0, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
+  const data = { masterId, sku, name, group, colour: $('cColour').value.trim(), link: $('cLink').value || '', rate: parseFloat($('cRate').value) || 0, gstRate: parseFloat($('cGst').value) || 0, priceMode: $('cMode').value, hsn: (linkOpts.find(o => o.id === $('cLink').value) || {}).hsn || '', unit: ($('cUnit').value.trim() || 'PCS').toUpperCase(), description: $('cDesc').value.trim(), imageData: photo && !sharedPhoto ? photo.data : '', imageRef: sharedPhoto || '', imgW: photo ? photo.w : 0, imgH: photo ? photo.h : 0, updatedAt: firebase.firestore.FieldValue.serverTimestamp() };
   try{
     let masterNote = '';
     if(masterId){

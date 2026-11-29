@@ -28,6 +28,7 @@
     if(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable) return Promise.resolve();
     return load('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js').then(function(){ return load('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js'); });
   }
+  function descOf(l){ var c = String(l.colour || '').trim(), d = String(l.description || ''); return c ? ('Colour: ' + c + (d ? ' \u00b7 ' : '') + d) : d; }
   function fit(w, h, bw, bh){ if(!w || !h) return { w: bw, h: bh }; var k = Math.min(bw / w, bh / h); return { w: w * k, h: h * k }; }
   function dmy(){ var d = new Date(); return ('0' + d.getDate()).slice(-2) + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + d.getFullYear(); }
   /* o: { ownerName, orderNo, toName, note, lines:[{sku,name,description,unit,qty,imageData,imgW,imgH}] } */
@@ -57,7 +58,7 @@
           styles: { fontSize: 8.5, cellPadding: { top: 3, bottom: 3, left: 4, right: 4 }, minCellHeight: RH, valign: 'middle', lineColor: [215, 215, 215] },
           headStyles: { fillColor: [224, 83, 26], textColor: 255, minCellHeight: 20, fontSize: 8.5 },
           head: [['#', 'Photo', 'SKU', 'Product / description', 'Qty', 'Unit']],
-          body: o.lines.map(function(l, i){ totalQty += Number(l.qty) || 0; var d = (l.description || '').replace(/\s+/g, ' '); if(d.length > 110) d = d.slice(0, 107) + '...'; return [String(i + 1), '', l.sku || '', (l.name || '') + (d ? '\n' + d : ''), String(l.qty), l.unit || 'PCS']; }),
+          body: o.lines.map(function(l, i){ totalQty += Number(l.qty) || 0; var d = descOf(l).replace(/\s+/g, ' '); if(d.length > 110) d = d.slice(0, 107) + '...'; return [String(i + 1), '', l.sku || '', (l.name || '') + (d ? '\n' + d : ''), String(l.qty), l.unit || 'PCS']; }),
           columnStyles: { 0: { cellWidth: 22, halign: 'center' }, 1: { cellWidth: PS + 10 }, 2: { cellWidth: 80, fontStyle: 'bold', textColor: [224, 83, 26] }, 3: { cellWidth: 'auto' }, 4: { cellWidth: 44, halign: 'center', fontStyle: 'bold', fontSize: 12 }, 5: { cellWidth: 36, halign: 'center' } },
           didDrawCell: function(d){
             if(d.section === 'body' && d.column.index === 1){
@@ -89,7 +90,7 @@
         doc.setTextColor(0); doc.setFontSize(10.5); doc.text(doc.splitTextToSize(l.name || '', tw).slice(0, 2), tx, y + 36);
         doc.setFont('helvetica', 'normal'); doc.setFontSize(8.5); doc.setTextColor(80);
         var nameLines = Math.min(2, doc.splitTextToSize(l.name || '', tw).length);
-        doc.text(doc.splitTextToSize(l.description || '', tw).slice(0, nameLines === 2 ? 3 : 4), tx, y + 36 + nameLines * 12 + 2);
+        doc.text(doc.splitTextToSize(descOf(l), tw).slice(0, nameLines === 2 ? 3 : 4), tx, y + 36 + nameLines * 12 + 2);
         // qty box
         var qx = W - M - 84;
         doc.setDrawColor(224, 83, 26); doc.setFillColor(255, 244, 236); doc.roundedRect(qx, y + 18, 76, ROW - GAP - 36, 6, 6, 'FD');

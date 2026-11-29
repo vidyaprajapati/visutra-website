@@ -174,15 +174,17 @@ test('AI fill from photo fills only empty fields and never saves', async () => {
   const { w } = setup('seller');
   w.eval("showMsg = function(){}; linkOpts = []; stockProds = { P1: { name:'Washing Machine Cover 7kg', groupName:'Washing Machine Cover', variant:'7kg', sku:'W-7' } }; items = [];");
   w.eval("osResetForm(); osFillGroupSel('')");
-  w.eval("window.vtAI = { norm: function(s){ return String(s).toLowerCase().trim(); }, run: async function(){ return { usedToday: 1, limit: 30, data: { product:'Washing Machine Cover', variant:'Top load 7 kg - Blue', description:'Blue printed cover', unit:'pcs' } }; } }; photo = { data: 'data:image/jpeg;base64,AAAA', w: 1, h: 1 };");
+  w.eval("window.vtAI = { norm: function(s){ return String(s).toLowerCase().trim(); }, run: async function(){ return { usedToday: 1, limit: 30, data: { product:'Washing Machine Cover', variant:'Top load 7 kg - Blue', colour:'Blue', description:'Blue printed cover', unit:'pcs' } }; } }; photo = { data: 'data:image/jpeg;base64,AAAA', w: 1, h: 1 };");
   w.document.getElementById('cName').value = '';
   await w.eval('osAiFill()');
   assert.strictEqual(w.document.getElementById('cGroupSel').value, 'Washing Machine Cover');   // matched an existing product
   assert.strictEqual(w.document.getElementById('cName').value, 'Top load 7 kg - Blue');
   assert.strictEqual(w.document.getElementById('cDesc').value, 'Blue printed cover');
+  assert.strictEqual(w.document.getElementById('cColour').value, 'Blue');
   assert.strictEqual(w.document.getElementById('cUnit').value, 'PCS');
-  w.document.getElementById('cName').value = 'My own name';
+  w.document.getElementById('cName').value = 'My own name'; w.document.getElementById('cColour').value = 'Red';
   await w.eval('osAiFill()');
+  assert.strictEqual(w.document.getElementById('cColour').value, 'Red');   // typed colour not overwritten
   assert.strictEqual(w.document.getElementById('cName').value, 'My own name');                 // not overwritten
 });
 
