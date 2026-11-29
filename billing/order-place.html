@@ -209,7 +209,7 @@ function renderOrdersTable(){
       <td>${esc(o.date)}</td>
       <td>${esc(o.supplierName)}</td>
       <td>${itemsSummary}</td>
-      <td class="row-actions"><a class="btn small" href="order-receive.html?id=${o.id}" target="_blank">View</a></td>
+      <td class="row-actions"><a class="btn small" href="order-receive.html?id=${o.id}" target="_blank" rel="noopener">View</a></td>
     </tr>`;
   }).join('') || '<tr><td colspan="4" style="color:var(--muted)">No orders sent yet.</td></tr>';
 }

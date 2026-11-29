@@ -143,7 +143,7 @@ function renderOrders(){
       : o.orderType === 'SELLER_RECORDED' ? '<span class="badge" title="Recorded by the seller from an off-platform sale, not placed through Place Order">Recorded by Seller</span> ' : '';
     let actions = '';
     if(o.status === 'ACCEPTED' && o.invoiceId){
-      actions = `<a class="btn small" href="../invoice-view.html?id=${o.invoiceId}" target="_blank">View Invoice</a>`;
+      actions = `<a class="btn small" href="../invoice-view.html?id=${o.invoiceId}" target="_blank" rel="noopener">View Invoice</a>`;
       if(o.buyerPurchaseId) actions += ` <span class="badge">In Purchase Entry</span>`;
     } else if(o.status === 'REJECTED'){
       actions = `<span style="color:var(--muted)">${esc(o.rejectionReason || 'No reason given')}</span>`;

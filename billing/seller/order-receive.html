@@ -152,7 +152,7 @@ function renderOrders(){
       actions = `<button class="btn small primary" id="oi-accept-${o.id}" onclick="acceptOrder('${o.id}')">Accept selected (<span id="oi-count-${o.id}">0</span>)</button>
                  <button class="btn small danger" onclick="rejectOrder('${o.id}'${rejectReason ? ', ' + esc(JSON.stringify(rejectReason)) : ''})">Reject all</button>`;
     } else if(o.status === 'ACCEPTED' && o.invoiceId){
-      actions = `<a class="btn small" href="../invoice-view.html?id=${o.invoiceId}" target="_blank">View Invoice</a>`;
+      actions = `<a class="btn small" href="../invoice-view.html?id=${o.invoiceId}" target="_blank" rel="noopener">View Invoice</a>`;
     } else if(o.status === 'REJECTED'){
       actions = `<span style="color:var(--muted)">${esc(o.rejectionReason||'No reason given')}</span>`;
       // A rejected SELLER_RECORDED order still has a real invoice behind it
