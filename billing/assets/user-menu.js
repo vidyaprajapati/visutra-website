@@ -546,3 +546,34 @@ function escapeHtmlUM(s) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
   });
 }
+
+/* ---- Hide / show the left menu (every page that has one). Always starts OPEN on each page. ---- */
+(function () {
+  function init() {
+    var sb = document.querySelector('.sidebar, .gs-side');
+    if (!sb || document.getElementById('vtSideBtn')) return;
+    var st = document.createElement('style');
+    st.textContent =
+      'body.vt-side-off .sidebar,body.vt-side-off .gs-side{display:none !important}body.vt-side-off .gs-wrap{grid-template-columns:minmax(0,1fr) !important}' +
+      '#vtSideBtn{position:fixed;top:72px;left:232px;z-index:60;width:22px;height:46px;border:1px solid #E7DCCB;border-left:0;border-radius:0 10px 10px 0;background:#fff;color:#6b5f50;font:700 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.12);padding:0;transition:left .15s}' +
+      '#vtSideBtn:hover{background:#FFF1E8;color:#C2410C}' +
+      'body.vt-side-off #vtSideBtn{left:0;width:28px;background:#C2410C;color:#fff;border-color:#C2410C}' +
+      '@media(max-width:900px){#vtSideBtn,body.vt-side-off #vtSideBtn{top:auto;bottom:16px;left:12px;width:auto;height:40px;padding:0 14px;border:1px solid #E7DCCB;border-radius:999px;font-size:13px}' +
+      'body.vt-side-off #vtSideBtn{background:#C2410C;color:#fff}}' +
+      '@media print{#vtSideBtn{display:none !important}}';
+    document.head.appendChild(st);
+    var b = document.createElement('button');
+    b.id = 'vtSideBtn'; b.type = 'button';
+    function paint() {
+      var off = document.body.classList.contains('vt-side-off'), narrow = window.matchMedia('(max-width:900px)').matches;
+      b.textContent = narrow ? (off ? '☰ Show menu' : '✕ Hide menu') : (off ? '»' : '«');
+      b.title = off ? 'Show the menu' : 'Hide the menu (more room)';
+      b.style.left = (!off && !narrow) ? Math.round(sb.getBoundingClientRect().right) + 'px' : '';
+      b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!off));
+    }
+    b.addEventListener('click', function () { document.body.classList.toggle('vt-side-off'); paint(); });
+    window.addEventListener('resize', paint);
+    document.body.appendChild(b); paint(); setTimeout(paint, 400); window.addEventListener('load', paint);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
