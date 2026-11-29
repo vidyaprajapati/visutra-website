@@ -2257,6 +2257,35 @@ function onPurchaseProductPick(idx, productId){
     showMsg('purchaseMsg', `No earlier purchase of ${p.name} from this supplier found — enter the price, price type, and GST rate manually.`, true);
   }
 }
+/* AI: photograph a supplier bill -> supplier, date, invoice no. and lines are filled for you to CHECK. Nothing is saved until you press Save. */
+async function scanPurchaseBill(){
+  const btn = document.getElementById('purScanBtn'), msg = id => document.getElementById(id);
+  const say = (t, ok) => { const m = msg('purchaseMsg'); if(m){ m.textContent = t; m.className = 'msg ' + (ok ? 'ok' : 'err'); } else alert(t); };
+  try{
+    const img = await vtAI.pickImage(1400);
+    btn.disabled = true; btn.textContent = 'Reading bill…';
+    const out = await vtAI.run('bill', img), d = out.data || {};
+    const sup = (d.supplierGstin && suppliersCache.find(x => x.gstin && x.gstin.toUpperCase() === String(d.supplierGstin).toUpperCase())) || vtAI.match(d.supplierName, suppliersCache, 'name');
+    if(sup){ msg('purSupplier').value = sup.id; }
+    if(/^\d{4}-\d{2}-\d{2}$/.test(d.date || '')) msg('purDate').value = d.date;
+    if(d.invoiceNo) msg('purInvoiceNo').value = String(d.invoiceNo).slice(0, 16);
+    const missed = [];
+    purchaseLineItems = [];
+    (d.items || []).forEach(it => {
+      const p = vtAI.match(it.name, purchaseProductsCache, 'name');
+      purchaseLineItems.push({ productId: '', name: '', unit: it.unit ? String(it.unit).toUpperCase() : 'PCS', qty: 1, rate: 0, gstRate: 0, priceMode: 'incl' });
+      const idx = purchaseLineItems.length - 1;
+      renderPurchaseLineItems();
+      if(p){ onPurchaseProductPick(idx, p.id); } else { missed.push(it.name); }
+      const li = purchaseLineItems[idx];
+      li.qty = Number(it.qty) || 1; li.rate = Number(it.rate) || li.rate || 0; li.gstRate = Number(it.gstRate) || li.gstRate || 0; li.priceMode = 'excl';
+    });
+    if(!purchaseLineItems.length) addPurchaseLineItem(); else renderPurchaseLineItems();
+    recalcPurchaseTotals();
+    say(`AI read the bill (${(d.items || []).length} items${d.total ? ', total ₹' + d.total : ''}). Please check supplier, prices and GST before saving.` + (sup ? '' : ' Supplier not found — pick it.') + (missed.length ? ` Not matched to a Purchase Product: ${missed.join(', ')} — pick them in the line.` : ''), true);
+  }catch(e){ if(e.message !== 'cancelled') say(e.message, false); }
+  btn.disabled = false; btn.textContent = '📷✨ Scan supplier bill (AI)';
+}
 function onPurchaseSupplierChange(){
   const supplierId = document.getElementById('purSupplier').value;
   if(supplierId){

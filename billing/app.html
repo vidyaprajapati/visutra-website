@@ -471,6 +471,7 @@
     <div id="view-purchases" class="view hidden">
       <div class="card">
         <h2 id="purFormTitle">New Purchase</h2>
+        <button class="btn small" id="purScanBtn" type="button" onclick="scanPurchaseBill()" style="margin-bottom:8px">📷✨ Scan supplier bill (AI)</button>
         <p class="sub">Pick a supplier, then a product, and enter the unit price and GST rate you were charged this time — choose whether the price is including or excluding GST from the dropdown next to it, since suppliers quote it differently. If you've bought this product from this supplier before, the last price (and price type) you used is filled in automatically — adjust it if this purchase is different.</p>
         <div class="grid2">
           <div class="field"><label>Supplier</label><select id="purSupplier" onchange="onPurchaseSupplierChange()"></select></div>
@@ -980,6 +981,7 @@
 <script src="assets/vt-firebase-compat.js"></script>
 <script src="assets/firebase-config.js"></script>
 <script src="assets/user-menu.js"></script>
+<script src="/ai-assist.js"></script>
 <script src="assets/table-sort.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>

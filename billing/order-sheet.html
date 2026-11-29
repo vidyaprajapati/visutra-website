@@ -103,6 +103,7 @@
           <select id="cPhotoSame" onchange="osSamePick()" style="margin-bottom:6px"></select>
           <div id="cPhotoHint" style="font-size:11.5px;color:var(--muted);margin-bottom:6px">One photo can serve many SKUs (size / colour variants) — it is stored only once, which saves space.</div>
           <input type="file" id="cFile" accept="image/*" onchange="osPickPhoto(this)">
+          <button class="btn small" id="cAiBtn" type="button" onclick="osAiFill()" style="margin-top:6px">✨ Fill details from photo (AI)</button>
           <img id="cPrev" class="os-prev" alt="">
           <button class="btn small hidden" id="cRemoveImg" type="button" onclick="osRemovePhoto()" style="margin-top:6px">Remove photo</button></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
@@ -135,6 +136,7 @@
 <script src="assets/order-merge.js"></script>
 <script src="/statement-share.js"></script>
 <script src="/order-sheet-core.js"></script>
+<script src="/ai-assist.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -410,6 +412,25 @@ async function osPickPhoto(inp){
   const f = inp.files && inp.files[0]; if(!f) return;
   try{ photo = await OSHEET.resizeImage(f); sharedPhoto = ''; osShowPrev(photo.data); }
   catch(e){ showMsg(e.message, false); inp.value = ''; }
+}
+/* AI: read the photo (own or shared) and suggest product, variant, description, unit. Only EMPTY fields are filled. */
+async function osAiFill(){
+  if(!photo || !photo.data){ showMsg('Choose or upload a photo first.', false); return; }
+  const btn = $('cAiBtn'); btn.disabled = true; btn.textContent = 'Reading photo…';
+  try{
+    const out = await vtAI.run('product', { data: photo.data.split(',')[1], mime: 'image/jpeg' });
+    const d = out.data || {}; let filled = [];
+    if(!osGroupValue() && d.product){
+      const hit = Array.from($('cGroupSel').options).find(o => o.value && o.value !== '__new' && vtAI.norm(o.value) === vtAI.norm(d.product));
+      if(hit){ $('cGroupSel').value = hit.value; osGroupPick(); } else { $('cGroupSel').value = '__new'; osGroupPick(); $('cGroup').value = d.product; }
+      filled.push('product');
+    }
+    if(!$('cName').value.trim() && d.variant){ $('cName').value = d.variant; filled.push('variant'); }
+    if(!$('cDesc').value.trim() && d.description){ $('cDesc').value = d.description; filled.push('description'); }
+    if(d.unit && ($('cUnit').value.trim() === '' || $('cUnit').value === 'PCS') && !$('cId').value){ $('cUnit').value = String(d.unit).toUpperCase(); }
+    showMsg(filled.length ? `AI filled: ${filled.join(', ')}. Please check and correct before saving. (${out.usedToday}/${out.limit} today)` : 'AI found nothing new to fill — the fields already have values.', true);
+  }catch(e){ showMsg(e.message, false); }
+  btn.disabled = false; btn.textContent = '✨ Fill details from photo (AI)';
 }
 function osRemovePhoto(){ photo = null; sharedPhoto = ''; osFillPhotoSel(''); $('cFile').value = ''; osShowPrev(null); }
 function osEdit(id){
