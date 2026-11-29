@@ -94,6 +94,14 @@
             <select id="cUnitSel" onchange="osUnitPick()"><option>PCS</option><option>KG</option><option>ROLL</option><option>MTR</option><option>SET</option><option>PAIR</option><option>BOX</option><option>PACK</option><option>BUNDLE</option><option>BAG</option><option>LTR</option><option>GRAM</option><option value="__other">Other…</option></select>
             <input id="cUnit" value="PCS" placeholder="Type the unit, e.g. SHEET" style="text-transform:uppercase;display:none;margin-top:6px"></div>
         </div>
+        <div id="cSellerBox" style="display:none;background:#f1f7ff;border:1px solid #cfe1f7;border-radius:8px;padding:10px;margin-bottom:10px">
+          <div style="font-weight:700;font-size:13px;margin-bottom:6px">Map to my seller's product <span style="font-weight:400;color:#6a7280">(used by Auto Label Order and ordering)</span></div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">
+            <div class="field"><label>Seller</label><select id="cSeller" onchange="osSellerPick()"><option value="">Not mapped to a seller</option></select></div>
+            <div class="field"><label>Seller's product (SKU)</label><select id="cSellerProd" onchange="osSellerProdPick()"><option value="">— choose seller first —</option></select></div>
+          </div>
+          <div id="cSellerHint" style="font-size:12px;color:#6a7280"></div>
+        </div>
         <div class="field"><label>Colour (type it, or use ✨ AI fill)</label><input id="cColour" placeholder="e.g. Blue, Floral print, Grey" maxlength="40"></div>
         <div class="field"><label>Description</label><textarea id="cDesc" rows="3" placeholder="Size, colour, material, any detail the seller must know"></textarea></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
@@ -179,7 +187,7 @@ async function osLoad(){
     }
   }catch(e){ console.warn('link list', e); }
   linkOpts.sort((a, b) => a.name.localeCompare(b.name));
-  osOverlayMaster(); osResolveImages();
+  osOverlayMaster(); osResolveImages(); await osLoadSellers();
   $('cLink').innerHTML = '<option value="">Not linked</option>' + linkOpts.map(o => `<option value="${esc(o.id)}">${esc(o.name)}</option>`).join('');
   $('cLinkLabel').textContent = SIDE === 'buyer' ? 'Link to my Buyer SKU Master item (stock goes up on receipt)' : 'Link to my Purchase Product (stock goes up on receipt)';
   recips = [];
@@ -454,7 +462,7 @@ let setUnitRaw = v => { $('cUnit').value = v; };
   inp.addEventListener('input', () => { /* typing in "Other" keeps dropdown on Other */ });
   osUnitUI();
 })();
-function osResetForm(){ ['cMaster','cId','cSku','cName','cGroup','cColour','cDesc','cFile','cRate'].forEach(f => $(f).value = ''); osFillGroupSel(''); $('cGroupNewWrap').style.display = 'none'; $('cUnit').value = 'PCS'; $('cLink').value = ''; $('cGst').value = '0'; $('cMode').value = SIDE === 'buyer' ? 'excl' : 'incl'; photo = null; sharedPhoto = ''; osShowPrev(null); osFillPhotoSel(''); $('osFormTitle').textContent = 'Add product'; }
+function osResetForm(){ ['cMaster','cId','cSku','cName','cGroup','cColour','cDesc','cFile','cRate'].forEach(f => $(f).value = ''); osFillGroupSel(''); $('cGroupNewWrap').style.display = 'none'; $('cUnit').value = 'PCS'; $('cLink').value = ''; if(SIDE === 'buyer'){ $('cSeller').value = sellerList.length === 1 ? sellerList[0].uid : ''; osSellerPick(); } $('cGst').value = '0'; $('cMode').value = SIDE === 'buyer' ? 'excl' : 'incl'; photo = null; sharedPhoto = ''; osShowPrev(null); osFillPhotoSel(''); $('osFormTitle').textContent = 'Add product'; }
 function osShowPrev(src){ const p = $('cPrev'); p.style.display = src ? 'block' : 'none'; if(src) p.src = src; $('cRemoveImg').classList.toggle('hidden', !src); }
 async function osPickPhoto(inp){
   const f = inp.files && inp.files[0]; if(!f) return;
@@ -485,7 +493,8 @@ function osRemovePhoto(){ photo = null; sharedPhoto = ''; osFillPhotoSel(''); $(
 function osEdit(id){
   const i = items.find(x => x.id === id); if(!i) return;
   $('cId').value = id; $('cMaster').value = i.masterId || ''; osFillGroupSel(i.group || ''); $('cGroup').value = i.group || ''; $('cGroupNewWrap').style.display = 'none'; $('cSku').value = i.sku || ''; $('cName').value = i.name || ''; $('cUnit').value = i.unit || 'PCS'; $('cDesc').value = i.description || ''; $('cColour').value = i.colour || '';
-  $('cLink').value = i.link || ''; $('cRate').value = i.rate || ''; $('cGst').value = String(i.gstRate || 0); $('cMode').value = i.priceMode || (SIDE === 'buyer' ? 'excl' : 'incl');
+  $('cLink').value = i.link || ''; $('cRate').value = i.rate || '';
+  if(SIDE === 'buyer'){ const mm = linkOpts.find(o => o.id === i.masterId); if(mm && !mm.ownLink && mm.sellerId){ $('cSeller').value = mm.sellerId; osSellerPick(mm.productId); } else { if(sellerList.length !== 1) $('cSeller').value = ''; osSellerPick(); } } $('cGst').value = String(i.gstRate || 0); $('cMode').value = i.priceMode || (SIDE === 'buyer' ? 'excl' : 'incl');
   photo = i.imageData ? { data: i.imageData, w: i.imgW, h: i.imgH } : null; sharedPhoto = (!i._ownImg && i.imageRef) ? i.imageRef : ''; osShowPrev(i.imageData || null); osFillPhotoSel(sharedPhoto);
   $('osFormTitle').textContent = 'Edit product'; window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -494,6 +503,58 @@ function osJoinName(group, variant){
   group = String(group || '').trim(); variant = String(variant || '').trim();
   if(!variant) return group; if(!group) return variant;
   return variant.toLowerCase().startsWith(group.toLowerCase()) ? variant : (group + ' ' + variant);
+}
+/* ---------- buyer: map to the linked seller's products ---------- */
+let sellerList = [], sellerProdCache = {};
+async function osLoadSellers(){
+  if(SIDE !== 'buyer') return;
+  try{
+    const l = await db.collection('sellerLinks').where('buyerUid', '==', currentUser.uid).get();
+    sellerList = l.docs.map(d => d.data()).filter(x => x.status === 'ACTIVE' && x.sellerUid).map(x => ({ uid: x.sellerUid, name: x.sellerName || x.sellerEmail || 'Seller' }));
+  }catch(e){ sellerList = []; console.warn('sellers', e); }
+  $('cSellerBox').style.display = sellerList.length ? '' : 'none';
+  $('cSeller').innerHTML = '<option value="">Not mapped to a seller</option>' + sellerList.map(x => `<option value="${esc(x.uid)}">${esc(x.name)}</option>`).join('');
+  if(sellerList.length === 1) $('cSeller').value = sellerList[0].uid;
+}
+async function osSellerProducts(uid){
+  if(!uid) return [];
+  if(sellerProdCache[uid]) return sellerProdCache[uid];
+  let rows = [];
+  try{
+    const q = await db.collection('users').doc(uid).collection('products').where('active', '==', true).where('buyerVisibility', '==', true).get();
+    rows = q.docs.map(d => { const x = d.data(); return { id: d.id || String(d.path || '').split('/').pop(), name: x.name || '', sku: x.sku || '', unit: x.unit || '' }; });
+  }catch(e){ console.warn('seller products', e); }
+  rows.sort((a, b) => a.name.localeCompare(b.name));
+  return (sellerProdCache[uid] = rows);
+}
+function osTaken(sellerUid, productId, exceptMasterId){
+  return linkOpts.find(o => o.id && o.id !== exceptMasterId && !o.ownLink && o.sellerId === sellerUid && o.productId === productId);
+}
+async function osSellerPick(preProductId){
+  const uid = $('cSeller').value, sel = $('cSellerProd');
+  if(!uid){ sel.innerHTML = '<option value="">— choose seller first —</option>'; $('cSellerHint').textContent = ''; return; }
+  const rows = await osSellerProducts(uid), mine = $('cMaster').value;
+  sel.innerHTML = '<option value="">Not mapped yet</option>' + rows.map(r => { const t = osTaken(uid, r.id, mine); return `<option value="${esc(r.id)}"${t ? ' disabled' : ''}>${esc(r.name)}${r.sku ? ' · ' + esc(r.sku) : ''}${t ? ' (already mapped)' : ''}</option>`; }).join('');
+  $('cSellerHint').textContent = rows.length ? '' : 'This seller has not shared any products with you yet.';
+  if(preProductId) sel.value = preProductId; else osSellerAutoPick(rows);
+}
+/* picks the seller product that has the same SKU or name, when exactly one does */
+function osSellerAutoPick(rows){
+  const sku = $('cSku').value.trim().toUpperCase(), nm = osJoinName(osGroupValue(), $('cName').value.trim()).toLowerCase(), mine = $('cMaster').value, uid = $('cSeller').value;
+  const free = rows.filter(r => !osTaken(uid, r.id, mine));
+  let m = sku ? free.filter(r => String(r.sku).toUpperCase() === sku) : [];
+  if(m.length !== 1) m = nm ? free.filter(r => String(r.name).toLowerCase() === nm) : [];
+  if(m.length === 1){ $('cSellerProd').value = m[0].id; osSellerProdPick(); }
+}
+function osSellerProdPick(){
+  const uid = $('cSeller').value, pid = $('cSellerProd').value, r = ((sellerProdCache[uid] || []).find(x => x.id === pid));
+  $('cSellerHint').textContent = r ? `Orders for this product go to the seller as "${r.name}"${r.sku ? ', SKU ' + r.sku : ''}.` : '';
+  if(r && r.unit && !$('cUnit').value.trim()) $('cUnit').value = r.unit;
+}
+function osSellerFields(){
+  const uid = $('cSeller').value, pid = $('cSellerProd').value; if(!uid || !pid) return null;
+  const r = (sellerProdCache[uid] || []).find(x => x.id === pid), sl = sellerList.find(x => x.uid === uid); if(!r) return null;
+  return { linkType: 'SELLER', sellerId: uid, sellerName: sl ? sl.name : '', productId: pid, sellerProductName: r.name, sellerSku: r.sku };
 }
 /* Finds the master record for an item (by SKU, or a no-SKU master with the same name), or creates it.
    opts.create=false only looks. Returns { id, how:'linked'|'sku-set'|'created' } or null. Updates the local caches. */
@@ -506,12 +567,12 @@ async function osEnsureMaster(it, opts){
     m = linkOpts.find(o => o.id && !o.buyerSku && o.pname && (String(o.pname).toLowerCase() === full || String(o.pname).toLowerCase() === String(it.name).toLowerCase()));
     if(m){ if(opts.create === false) return null; await col('buyerSkuMappings').doc(m.id).set({ buyerSku: sku, groupName: it.group || '', updatedAt: FV.serverTimestamp() }, { merge: true }); m.buyerSku = sku; return { id: m.id, how: 'sku-set' }; }
     if(opts.create === false) return null;
-    const ref = col('buyerSkuMappings').doc();
-    await ref.set({ linkType: 'OWN', sellerId: currentUser.uid, sellerName: 'Not linked (own product)', productId: 'own_' + ref.id,
-      productName: it.name, buyerSku: sku, groupName: it.group || '', sellerProductName: '', sellerSku: '',
+    const ref = col('buyerSkuMappings').doc(), sp = it.sellerPick || null;
+    await ref.set(Object.assign({ linkType: 'OWN', sellerId: currentUser.uid, sellerName: 'Not linked (own product)', productId: 'own_' + ref.id, sellerProductName: '', sellerSku: '' }, sp || {}, {
+      productName: it.name, buyerSku: sku, groupName: it.group || '',
       amazonSku: '', meeshoSku: '', flipkartSku: '', inactiveSkus: [], status: 'ACTIVE', stock: 0, reorderLevel: 0,
-      createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() });
-    linkOpts.push({ id: ref.id, name: it.name, pname: it.name, group: it.group || '', buyerSku: sku });
+      createdAt: FV.serverTimestamp(), updatedAt: FV.serverTimestamp() }));
+    linkOpts.push({ id: ref.id, name: it.name, pname: it.name, group: it.group || '', buyerSku: sku, ownLink: !sp, sellerId: sp ? sp.sellerId : '', productId: sp ? sp.productId : '', sellerSku: sp ? sp.sellerSku : '' });
     return { id: ref.id, how: 'created' };
   }
   let id = Object.keys(stockProds).find(k => String(stockProds[k].sku || '').toUpperCase() === sku && sku);
@@ -543,7 +604,14 @@ async function osMapAll(){
   for(const i of todo){
     try{
       btn.textContent = `Mapping ${done + failed + 1} of ${todo.length}…`;
-      const r = await osEnsureMaster(i, {}); if(!r){ failed++; continue; }
+      let sp = null;
+      if(SIDE === 'buyer' && sellerList.length === 1){
+        const rows = await osSellerProducts(sellerList[0].uid), nm = osJoinName(i.group, i.name).toLowerCase();
+        let m = rows.filter(x => String(x.sku).toUpperCase() === String(i.sku).toUpperCase() && !osTaken(sellerList[0].uid, x.id, ''));
+        if(m.length !== 1) m = rows.filter(x => String(x.name).toLowerCase() === nm && !osTaken(sellerList[0].uid, x.id, ''));
+        if(m.length === 1) sp = { linkType: 'SELLER', sellerId: sellerList[0].uid, sellerName: sellerList[0].name, productId: m[0].id, sellerProductName: m[0].name, sellerSku: m[0].sku };
+      }
+      const r = await osEnsureMaster(Object.assign({}, i, { sellerPick: sp }), {}); if(!r){ failed++; continue; }
       await col('orderItems').doc(i.id).set({ masterId: r.id }, { merge: true }); i.masterId = r.id; done++;
     }catch(e){ failed++; }
   }
@@ -557,13 +625,15 @@ async function osSaveProduct(){
   if(items.some(i => i.id !== id && String(i.sku || '').toUpperCase() === sku)){ showMsg(`SKU ${sku} is already used by another product.`, false); return; }
   let masterId = $('cMaster').value || ''; const group = osGroupValue();
   let ensuredNote = '';
+  const sellerPick = SIDE === 'buyer' ? osSellerFields() : null;
+  if(sellerPick){ const t = osTaken(sellerPick.sellerId, sellerPick.productId, masterId); if(t){ showMsg(`That seller product is already mapped to "${t.pname}" (${t.buyerSku || 'no SKU'}). One buyer product per seller product.`, false); return; } }
   if(!masterId){
     const where = SIDE === 'buyer' ? 'Buyer SKU Master' : 'Product Master';
     try{
-      const found = await osEnsureMaster({ sku, name, group, unit: ($('cUnit').value.trim() || 'PCS').toUpperCase(), gstRate: parseFloat($('cGst').value) || 0, hsn: (linkOpts.find(o => o.id === $('cLink').value) || {}).hsn || '' }, { create: false });
+      const found = await osEnsureMaster({ sku, name, group, unit: ($('cUnit').value.trim() || 'PCS').toUpperCase(), gstRate: parseFloat($('cGst').value) || 0, hsn: (linkOpts.find(o => o.id === $('cLink').value) || {}).hsn || '', sellerPick }, { create: false });
       if(found){ masterId = found.id; ensuredNote = ` Linked to ${where}.`; }
       else if(confirm(`${sku} is not in your ${where} yet.\n\nAdd it there too, so stock, invoices and orders use the same SKU?${SIDE === 'seller' ? '\n(It starts with price 0 and stock 0 — set the selling price later in Product Master.)' : ''}`)){
-        const made = await osEnsureMaster({ sku, name, group, unit: ($('cUnit').value.trim() || 'PCS').toUpperCase(), gstRate: parseFloat($('cGst').value) || 0, hsn: (linkOpts.find(o => o.id === $('cLink').value) || {}).hsn || '' }, {});
+        const made = await osEnsureMaster({ sku, name, group, unit: ($('cUnit').value.trim() || 'PCS').toUpperCase(), gstRate: parseFloat($('cGst').value) || 0, hsn: (linkOpts.find(o => o.id === $('cLink').value) || {}).hsn || '', sellerPick }, {});
         if(made){ masterId = made.id; ensuredNote = ` Added to ${where}.`; }
       }
     }catch(e){ showMsg('Could not add it to the master: ' + e.message, false); return; }
@@ -574,12 +644,17 @@ async function osSaveProduct(){
     if(masterId){
       if(SIDE === 'buyer'){
         const m = linkOpts.find(o => o.id === masterId);
+        if(m && sellerPick && (m.sellerId !== sellerPick.sellerId || m.productId !== sellerPick.productId)){
+          await col('buyerSkuMappings').doc(masterId).set(Object.assign({}, sellerPick, { updatedAt: firebase.firestore.FieldValue.serverTimestamp() }), { merge: true });
+          Object.assign(m, { sellerId: sellerPick.sellerId, productId: sellerPick.productId, sellerSku: sellerPick.sellerSku, sellerProductName: sellerPick.sellerProductName, ownLink: false });
+          masterNote = " Mapped to the seller's product.";
+        }
         if(m){
           const changed = String(m.buyerSku || '').toUpperCase() !== sku || (m.pname || '') !== name || (m.group || '') !== group;
           if(changed){
             if(!confirm(`This also updates your Buyer SKU Master:\nSKU ${m.buyerSku || '—'} → ${sku}\nProduct "${m.pname}" → "${name}"\n\nContinue?`)) return;
             await col('buyerSkuMappings').doc(masterId).set({ buyerSku: sku, productName: name, groupName: group, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
-            masterNote = ' Buyer SKU Master updated too.';
+            masterNote += ' Buyer SKU Master updated too.';
           }
         }
       } else if(stockProds[masterId]){
