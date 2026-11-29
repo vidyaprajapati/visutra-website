@@ -196,3 +196,13 @@ test('WhatsApp group: the group option sends no number and tells the app to open
   cb.checked = false; w.eval('osGroupToggle()');
   assert.strictEqual(w.document.getElementById('osPhone').disabled, false);
 });
+
+test('Unit is a real dropdown; code that sets the value keeps it in sync; Other lets you type', () => {
+  const { w } = setup('seller');
+  const sel = w.document.getElementById('cUnitSel'), inp = w.document.getElementById('cUnit');
+  assert.ok(Array.from(sel.options).length >= 10);
+  inp.value = 'ROLL'; assert.strictEqual(sel.value, 'ROLL'); assert.strictEqual(inp.style.display, 'none');
+  inp.value = 'SHEET'; assert.strictEqual(sel.value, '__other'); assert.notStrictEqual(inp.style.display, 'none');
+  sel.value = 'KG'; w.eval('osUnitPick()'); assert.strictEqual(inp.value, 'KG'); assert.strictEqual(inp.style.display, 'none');
+  sel.value = '__other'; w.eval('osUnitPick()'); assert.notStrictEqual(inp.style.display, 'none');
+});

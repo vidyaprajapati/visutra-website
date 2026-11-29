@@ -90,8 +90,9 @@
           <div class="field" id="cGroupNewWrap" style="display:none"><label>New product name *</label><input id="cGroup" placeholder="e.g. Washing Machine Cover"></div>
           <div class="field"><label>My SKU *</label><input id="cSku" placeholder="e.g. WM-TOP-7KG" style="text-transform:uppercase"></div>
           <div class="field"><label>SKU name / variant *</label><input id="cName" placeholder="e.g. Top load 7 kg · Blue"></div>
-          <div class="field"><label>Unit (set once — used in every order)</label><input id="cUnit" value="PCS" list="osUnits" placeholder="PCS, ROLL, KG…" style="text-transform:uppercase"></div>
-          <datalist id="osUnits"><option value="PCS"><option value="ROLL"><option value="KG"><option value="GRAM"><option value="METER"><option value="BOX"><option value="BUNDLE"><option value="PACK"><option value="SET"><option value="DOZEN"><option value="LITRE"><option value="BAG"><option value="SHEET"><option value="PAIR"><option value="CARTON"></datalist>
+          <div class="field"><label>Unit (set once — used in every order)</label>
+            <select id="cUnitSel" onchange="osUnitPick()"><option>PCS</option><option>KG</option><option>ROLL</option><option>MTR</option><option>SET</option><option>PAIR</option><option>BOX</option><option>PACK</option><option>BUNDLE</option><option>BAG</option><option>LTR</option><option>GRAM</option><option value="__other">Other…</option></select>
+            <input id="cUnit" value="PCS" placeholder="Type the unit, e.g. SHEET" style="text-transform:uppercase;display:none;margin-top:6px"></div>
         </div>
         <div class="field"><label>Description</label><textarea id="cDesc" rows="3" placeholder="Size, colour, material, any detail the seller must know"></textarea></div>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px">
@@ -413,6 +414,27 @@ function osMapText(i){
   if(!i.link || !o) return '<div style="font-size:11.5px;color:#9E3608">Not linked to a stock SKU yet</div>';
   return `<div style="font-size:11.5px;color:#1a7f45">${SIDE === 'buyer' ? 'Linked: ' : 'Stock link: '}${esc(o.name)}</div>`;
 }
+/* Unit: a dropdown of common units + "Other…". The hidden/visible text box #cUnit still holds the value, so every
+   existing line of code that reads or sets it keeps working; setting it also updates the dropdown. */
+function osUnitUI(){
+  const inp = $('cUnit'), sel = $('cUnitSel'), v = String(inp.value || '').trim().toUpperCase();
+  const known = Array.from(sel.options).some(o => o.value === v && o.value !== '__other');
+  if(!v && sel.value === '__other') { inp.style.display = ''; return; }   // user chose Other and has not typed yet
+  sel.value = known ? v : (v ? '__other' : 'PCS');
+  inp.style.display = sel.value === '__other' ? '' : 'none';
+}
+function osUnitPick(){
+  const sel = $('cUnitSel'), inp = $('cUnit');
+  if(sel.value === '__other'){ setUnitRaw(''); inp.style.display = ''; inp.focus(); } else { setUnitRaw(sel.value); inp.style.display = 'none'; }
+}
+let setUnitRaw = v => { $('cUnit').value = v; };
+(function(){
+  const inp = $('cUnit'), d = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  setUnitRaw = v => d.set.call(inp, v);
+  Object.defineProperty(inp, 'value', { configurable: true, get(){ return d.get.call(inp); }, set(v){ d.set.call(inp, v); osUnitUI(); } });
+  inp.addEventListener('input', () => { /* typing in "Other" keeps dropdown on Other */ });
+  osUnitUI();
+})();
 function osResetForm(){ ['cMaster','cId','cSku','cName','cGroup','cDesc','cFile','cRate'].forEach(f => $(f).value = ''); osFillGroupSel(''); $('cGroupNewWrap').style.display = 'none'; $('cUnit').value = 'PCS'; $('cLink').value = ''; $('cGst').value = '0'; $('cMode').value = SIDE === 'buyer' ? 'excl' : 'incl'; photo = null; sharedPhoto = ''; osShowPrev(null); osFillPhotoSel(''); $('osFormTitle').textContent = 'Add product'; }
 function osShowPrev(src){ const p = $('cPrev'); p.style.display = src ? 'block' : 'none'; if(src) p.src = src; $('cRemoveImg').classList.toggle('hidden', !src); }
 async function osPickPhoto(inp){
