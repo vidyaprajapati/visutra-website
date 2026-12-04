@@ -83,7 +83,10 @@ test('engine: hand-checked Flipkart price, return load and rounding', async () =
   assert.ok(E.runPlatform('amazon', Object.assign({}, input, { dead_wt_g: 13000 }), rates, settings).warnings.some(w => /forward shipping rate for 13000 g/.test(w)));
   // commission slab at ₹1,000 pushes the price up and raises a slab alert
   const big = E.runPlatform('flipkart', Object.assign({}, input, { l_cm: 20, b_cm: 15, h_cm: 3, dead_wt_g: 400, product_cost: 700, ads_cost: 0, return_pct: 8, rto_pct: 4, damage_pct: 0, unsellable_pct: 0, repack_cost: 0, target_type: 'pct', target_value: 15 }), rates, settings);
-  assert.equal(big.price, 1399);
+  // 15% of ₹700 product cost = ₹105 target → lowest ₹x9 price that reaches it
+  assert.ok(big.ev.profit >= 105 - 0.001);
+  assert.ok(E.evaluate(big.ctx, big.price - 10).profit < 105, 'not a rupee-ending higher than needed');
+  assert.ok(big.price > 1000, 'the 15% commission slab above ₹1,000 forces the price up');
   assert.ok(big.alerts.some(x => /crosses the ₹1,000 fee slab — ₹999/.test(x.text)));
   // extra cost lines: all add to cost; only "lost on return" ones are lost again on a return / RTO
   const withX = Object.assign({}, input, { extra_costs: [{ name: 'Transport', amt: 5, lost: false }, { name: 'Poly bag', amt: 3, lost: true }, { name: '', amt: 0 }] });
@@ -125,6 +128,16 @@ test('engine: hand-checked Flipkart price, return load and rounding', async () =
     assert.equal(E.r2(on.ev.ret.total), E.r2(E.evaluate(off.ctx, on.ev.sp).ret.total), p + ': return / RTO cost unchanged — paid by the seller');
     assert.ok(on.ev.profit >= small.target_value - 0.01);
     assert.equal(off.alt.price, on.price, p + ': the card shows the other option');
+  }
+  // Profit % = profit ÷ product cost: ₹100 product + 50% target = ₹50 target (same price); % shown = profit ÷ cost
+  for (const p of ['amazon', 'flipkart', 'meesho']) for (const bs of [false, true]) {
+    const c100 = Object.assign({}, small, { product_cost: 100, buyer_ship: bs });
+    const pc = E.runPlatform(p, Object.assign({}, c100, { target_type: 'pct', target_value: 50 }), rates, settings);
+    const rs = E.runPlatform(p, Object.assign({}, c100, { target_type: 'amt', target_value: 50 }), rates, settings);
+    assert.equal(pc.price, rs.price, p + ': 50% of a ₹100 product = ₹50 profit');
+    assert.ok(pc.ev.profit >= 50 - 0.001);
+    assert.equal(E.r2(pc.ev.margin), E.r2(pc.ev.profit / 100 * 100), p + ': Profit % = profit ÷ product cost');
+    assert.equal(E.r2(pc.ev.marginPrice), E.r2(pc.ev.profit / (pc.price + pc.ctx.buyerShip) * 100));
   }
   assert.equal(E.runPlatform('meesho', Object.assign({}, small, { buyer_ship: true }), rates, settings).ctx.buyerShip, 89, 'Meesho 0–500 g national ₹75 + 18% = ₹88.50 → ₹89');
   assert.equal(E.runPlatform('meesho', Object.assign({}, input, { return_pct: 70, rto_pct: 30 }), rates, settings).error, 'Return % + RTO % (+ buffer) must be below 100%.');

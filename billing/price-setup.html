@@ -186,7 +186,7 @@ label.chk input{width:auto;margin:0}
       <h3>Profit target &amp; returns</h3>
       <div class="ps-grid">
         <div class="field"><label for="fTVal">Target profit</label>
-          <div class="ps-inline"><input id="fTVal" type="number" min="0" step="0.01" value="50"><select id="fTType"><option value="amt">₹ / order</option><option value="pct">% margin</option></select></div></div>
+          <div class="ps-inline"><input id="fTVal" type="number" min="0" step="0.01" value="50"><select id="fTType"><option value="amt">₹ / order</option><option value="pct">% of product cost</option></select></div></div>
         <div class="field"><label for="fRet">Customer return %</label><input id="fRet" type="number" min="0" max="95" step="0.5" value="10"></div>
         <div class="field"><label for="fRto">RTO %</label><input id="fRto" type="number" min="0" max="95" step="0.5" value="5"></div>
         <div class="field"><label for="fRepack">Repack cost per return (₹)</label><input id="fRepack" type="number" min="0" step="0.01" value="0"></div>
@@ -600,14 +600,20 @@ const PSEngine = (function () {
     const payout = sp - feeBase - feeGst - (fwd.platform ? shipBase + shipGst : 0) - tcs - tds;
     return {
       sp, itemPrice, buyerShip, netSP, fees, fwd, feeBase, feeGst, shipBase, shipGst, gstCost, myCosts,
-      ret, rto, kept, returnLoad, profit, margin: netSP > 0 ? profit / netSP * 100 : 0,
+      ret, rto, kept, returnLoad, profit,
+      // Profit % = profit ÷ YOUR PRODUCT COST (₹100 product, ₹50 profit = 50%). No product cost → on the price.
+      margin: c.product > 0 ? profit / c.product * 100 : (sp > 0 ? profit / sp * 100 : 0),
+      marginPrice: sp > 0 ? profit / sp * 100 : 0,          // profit ÷ the price the customer pays
+      marginNet: netSP > 0 ? profit / netSP * 100 : 0,      // profit ÷ net sales (ex-GST), for accounts
       tcs, tds, payout,
       totalFees: feeBase + feeGst + (fwd.platform ? shipBase + shipGst : 0)
     };
   }
 
-  const targetAmt = (ctx, netSP) => ctx.target.type === 'pct' ? ctx.target.value / 100 * netSP : ctx.target.value;
-  const slack = (ctx, sp, opts) => { const e = evaluate(ctx, sp, opts); return e.profit - targetAmt(ctx, e.netSP); };
+  // a % target = % of your product cost (50% on a ₹100 product = ₹50 profit), same base as the Profit % shown
+  const targetAmt = (ctx, e) => ctx.target.type !== 'pct' ? ctx.target.value
+    : ctx.target.value / 100 * (ctx.costs.product > 0 ? ctx.costs.product : e.sp);
+  const slack = (ctx, sp, opts) => { const e = evaluate(ctx, sp, opts); return e.profit - targetAmt(ctx, e); };
 
   // price-band boundaries where fees / rates jump
   function breakpoints(ctx, which) {
@@ -731,7 +737,7 @@ const PSEngine = (function () {
     if (ev.profit >= 0) out.push({ lvl: be < ctx.returns.rawR * 100 + 5 ? 'warn' : 'info', text: `At ₹${fmt(price)} you lose money on ${L} if returns exceed ${r2(be)}%.` });
     // loss / low margin
     if (ev.profit < 0) out.unshift({ lvl: 'bad', text: `Loss of ₹${r2(-ev.profit)} per kept order on ${L}.` });
-    else if (ev.margin < cfg.min_margin) out.unshift({ lvl: 'bad', text: `Margin ${r2(ev.margin)}% is below your minimum ${cfg.min_margin}% on ${L}.` });
+    else if (ev.margin < cfg.min_margin) out.unshift({ lvl: 'bad', text: `Profit ${r2(ev.margin)}% of product cost is below your minimum ${cfg.min_margin}% on ${L}.` });
     return out;
   }
   const fmt = x => Number(x).toLocaleString('en-IN', { maximumFractionDigits: 2 });
@@ -1095,7 +1101,7 @@ const PSEngine = (function () {
     if (out.same) {
       same = `<div class="card ps-same"><h2>Same price everywhere: ${inr0(out.same.price)}</h2>
         <p class="sub">The highest of the three recommended prices — what you earn on each platform if you list at ${inr0(out.same.price)} everywhere.</p>
-        <div class="vt-table-wrap"><table><thead><tr><th>Platform</th><th>Profit / kept order</th><th>Margin</th></tr></thead><tbody>
+        <div class="vt-table-wrap"><table><thead><tr><th>Platform</th><th>Profit / kept order</th><th>Profit % on product cost</th></tr></thead><tbody>
         ${P.filter(p => out.same.per[p]).map(p => `<tr><td>${L[p]}</td><td class="${cls(out.same.per[p].profit)}">${inr(out.same.per[p].profit)}</td><td>${pct(out.same.per[p].margin)}</td></tr>`).join('')}
         </tbody></table></div></div>`;
     }
@@ -1117,7 +1123,8 @@ const PSEngine = (function () {
         ? `If <b>buyer pays shipping</b> (₹${r.alt.buyerShip}): item price <b>${inr0(r.alt.price)}</b> → customer pays ${inr0(r.alt.price + r.alt.buyerShip)} · profit ${inr(r.alt.profit)}`
         : `If <b>you pay shipping</b> (free delivery): price <b>${inr0(r.alt.price)}</b> · profit ${inr(r.alt.profit)}`}</div>` : ''}
       <div class="ps-kv">
-        <span>Profit / kept order</span><span class="${cls(e.profit)}">${inr(e.profit)} (${pct(e.margin)})</span>
+        <span>Profit / kept order</span><span class="${cls(e.profit)}">${inr(e.profit)}</span>
+        <span>Profit % <span class="sub" style="font-size:11px">(on product cost ${inr(c.costs.product)})</span></span><span class="${cls(e.profit)}">${pct(e.margin)}</span>
         <span>Payout from ${r.label}</span><span>${inr(e.payout)}</span>
         <span>Total fees (incl. GST)</span><span>${inr(e.feeBase + e.feeGst)}</span>
         <span>Shipping${e.fwd.platform ? ' (incl. GST)' : ' (my courier)'}</span><span>${inr(e.fwd.platform ? e.shipBase + e.shipGst : e.fwd.amt)}</span>
@@ -1151,6 +1158,9 @@ const PSEngine = (function () {
     c.costs.extras.forEach(x => rows.push(row(`− ${esc(x.name)}${x.lost ? ' <span class="ps-pill">lost on return</span>' : ''}`, inr(x.amt), 'sub')));
     rows.push(row(`− Return load <span class="sub">(${pct(R.r * 100)} × ${inr(e.ret.total)} + ${pct(R.rto * 100)} × ${inr(e.rto.total)}) ÷ ${pct(e.kept * 100)} kept</span>`, inr(e.returnLoad), 'sub'));
     rows.push(row('<b>Profit per kept order</b>', `<b class="${cls(e.profit)}">${inr(e.profit)}</b>`, 'tot'));
+    rows.push(row(`<b>Profit % on product cost</b> (${inr(e.profit)} ÷ ${inr(c.costs.product)})`, '<b>' + pct(e.margin) + '</b>', 'sub'));
+    rows.push(row(`Margin on ${e.buyerShip ? 'customer price' : 'selling price'} (${inr(e.profit)} ÷ ${inr(e.sp)})`, pct(e.marginPrice), 'sub'));
+    rows.push(row(`Margin on net sales ex-GST (${inr(e.profit)} ÷ ${inr(e.netSP)})`, pct(e.marginNet), 'sub'));
     const ev = (title, x) => `<tr><td colspan="2" style="padding-top:10px"><b>${title}</b> — ${inr(x.total)}</td></tr>` +
       (x.lines.length ? x.lines.map(l => row(esc(l.label) + (l.gst ? ` <span class="sub">+GST ${inr(l.gst)}${itc ? ' (ITC)' : ''}</span>` : ''), inr(l.cost), 'sub')).join('') : row('Nothing lost', '₹0.00', 'sub'));
     return `<table class="ps-bd"><tbody>${rows.join('')}${ev('One customer return', e.ret)}${ev('One RTO', e.rto)}
@@ -1321,7 +1331,7 @@ const PSEngine = (function () {
   }
   function exportCsv() {
     const p = $('csvPlat').value;
-    const head = ['SKU', 'Name', 'Product cost', 'Packing+label+ads+other+extra', 'Recommended price', 'Final price', 'Profit at final', 'Margin %', 'Return %', 'RTO %', 'Payout', 'Total fees', 'Shipping', 'Buyer pays shipping ₹'];
+    const head = ['SKU', 'Name', 'Product cost', 'Packing+label+ads+other+extra', 'Recommended price', 'Final price', 'Profit at final', 'Profit % on product cost', 'Return %', 'RTO %', 'Payout', 'Total fees', 'Shipping', 'Buyer pays shipping ₹'];
     const lines = [head];
     SKUS.forEach(s => {
       const r = skuEval(s)[p], pr = r.pr || {};
@@ -1482,7 +1492,7 @@ const PSEngine = (function () {
         <div class="field"><label for="sZoneMode">Zone</label>${sel('sZoneMode', [['national', 'National (default)'], ['mix', 'Weighted mix']], c.zone_mode || 'national')}</div>
         ${numF('sMixL', 'Mix: local %', mix.local, 1)}${numF('sMixR', 'Mix: regional %', mix.regional, 1)}${numF('sMixN', 'Mix: national %', mix.national, 1)}
         ${numF('sDivisor', 'Volumetric divisor', c.divisor ?? 5000, 1)}
-        ${numF('sMinMargin', 'Minimum margin % (alerts)', c.min_margin ?? 15, 0.5)}
+        ${numF('sMinMargin', 'Minimum profit % on product cost (alerts)', c.min_margin ?? 15, 0.5)}
         <div class="field"><label for="sRounding">Price ending</label>${sel('sRounding', [['x9', '₹x9 (e.g. 229)'], ['x99', '₹x99 (e.g. 299)'], ['none', 'none (whole ₹)']], c.rounding || 'x9')}</div>
         ${numF('sBuffer', 'Safety buffer % (added to return %)', c.safety_buffer_pct ?? 0, 0.5)}
         ${numF('sCod', 'COD share % (Flipkart collection)', c.cod_share ?? 50, 1)}
