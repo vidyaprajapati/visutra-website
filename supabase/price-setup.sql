@@ -498,3 +498,59 @@ begin
   update public.fee_rules set source = src, verified = true
    where user_id is null and platform = 'meesho' and fee_type in ('commission', 'collection');
 end $$;
+
+-- ---------------------------------------------------------------------
+-- 5. AMAZON EASY SHIP 2026 — weight handling by STEP level × zone, and the
+--    refund-fee table with Premium (source: Amazon "Easy Ship weight handling
+--    fee calculator" + refund fee tables). Runs once, also on databases that
+--    ran an older copy. Replaces only GLOBAL Amazon Easy Ship rows.
+--    Standard size band (longest side ≤ 183 cm, ≤ 22.5 kg, L+2(B+H) ≤ 300 cm):
+--      first 500 g          : by STEP level (Premium/Advanced, Standard, Basic)
+--      500 g – 1 kg         : + ₹13 local / ₹17 regional / ₹25 national
+--      each kg after 1 kg   : + ₹15 / ₹21 / ₹27   (up to 5 kg)
+--      each kg after 5 kg   : + ₹8  / ₹9  / ₹12
+--    All ₹ excl. 18% GST. Billing weight = max(scale weight, L×B×H ÷ 5000).
+-- ---------------------------------------------------------------------
+do $$
+declare
+  src   text := 'Amazon Easy Ship weight handling fee calculator (2026)';
+  rsrc  text := 'Amazon refund fee by STEP level (2026)';
+  t     record;
+  z     record;
+  kg    int;
+  extra numeric;
+begin
+  if exists (select 1 from public.ship_rates where user_id is null and platform = 'amazon' and source = src) then
+    return;
+  end if;
+  delete from public.ship_rates where user_id is null and platform = 'amazon' and direction = 'forward'
+    and (channel = 'easy_ship' or channel is null);
+
+  for t in select * from (values ('premium',34,49.5,71), ('advanced',34,49.5,71), ('standard',40,51,72), ('basic',46,55.5,76))
+           as v(tier, l, r, n) loop
+    for z in select * from (values ('local',1,13,15,8), ('regional',2,17,21,9), ('national',3,25,27,12))
+             as v(zone, i, a500, k1, k5) loop
+      -- first 500 g, then 501 g – 1 kg
+      insert into public.ship_rates (platform, direction, channel, tier, zone, wt_from_g, wt_to_g, rate, gst_included, effective_from, source, verified, note) values
+        ('amazon','forward','easy_ship', t.tier, z.zone,   0,  500, (array[t.l,t.r,t.n])[z.i],          false, '2026-01-01', src, true, 'first 500 g'),
+        ('amazon','forward','easy_ship', t.tier, z.zone, 501, 1000, (array[t.l,t.r,t.n])[z.i] + z.a500, false, '2026-01-01', src, true, '+ 500 g – 1 kg');
+      -- every further kg up to 12 kg (rounded UP to the next kg)
+      for kg in 1..11 loop
+        extra := least(kg, 4) * z.k1 + greatest(kg - 4, 0) * z.k5;
+        insert into public.ship_rates (platform, direction, channel, tier, zone, wt_from_g, wt_to_g, rate, gst_included, effective_from, source, verified, note) values
+          ('amazon','forward','easy_ship', t.tier, z.zone, 1000 + (kg-1)*1000 + 1, 1000 + kg*1000,
+           (array[t.l,t.r,t.n])[z.i] + z.a500 + extra, false, '2026-01-01', src, true,
+           case when kg <= 4 then '+ ₹' || z.k1 || ' per kg after 1 kg' else '+ ₹' || z.k5 || ' per kg after 5 kg' end);
+      end loop;
+    end loop;
+  end loop;
+
+  -- refund fee: Premium = Advanced (add Premium rows), and mark the table verified
+  insert into public.return_rules (platform, rule_type, category, tier, price_from, price_to, pct, fixed_amt, applies_to, gst_included, source, verified, note)
+    select platform, rule_type, category, 'premium', price_from, price_to, pct, fixed_amt, applies_to, gst_included, rsrc, true, 'Premium'
+      from public.return_rules
+     where user_id is null and platform = 'amazon' and rule_type = 'refund_fee' and tier = 'advanced'
+       and not exists (select 1 from public.return_rules x where x.user_id is null and x.platform = 'amazon' and x.rule_type = 'refund_fee' and x.tier = 'premium');
+  update public.return_rules set source = rsrc, verified = true, note = coalesce(nullif(note, 'Advanced / Premium'), tier)
+   where user_id is null and platform = 'amazon' and rule_type = 'refund_fee';
+end $$;

@@ -440,7 +440,8 @@ const PSEngine = (function () {
   function shipCost(ctx, direction, price, weightG, warn) {
     const { cfg, rows } = ctx;
     const list = rows.ship.filter(r => r.direction === direction);
-    const crit = z => ({ channel: cfg.channel, tier: cfg.tier, zone: z });
+    // Amazon weight handling depends on the STEP level; Flipkart on the seller tier
+    const crit = z => ({ channel: cfg.channel, tier: ctx.p === 'amazon' ? cfg.step : cfg.tier, zone: z });
     const one = z => pick(list, crit(z), [[weightG, 'wt_from_g', 'wt_to_g'], [price, 'price_from', 'price_to']]);
     const zones = cfg.zone_mode === 'mix'
       ? ZONES.map(z => [z, num(cfg.zone_mix[z]) / 100]).filter(([, w]) => w > 0)
@@ -899,7 +900,7 @@ const PSEngine = (function () {
     ['channel', 'Channel', 'channel'], ['tier', 'Tier / STEP level', 'tier']
   ];
   const CHANNELS = { amazon: ['easy_ship', 'fba', 'seller_flex', 'self_ship'], flipkart: ['standard', 'fbf'], meesho: ['standard'] };
-  const TIERS = { amazon: ['basic', 'standard', 'advanced'], flipkart: ['bronze', 'silver', 'gold', 'platinum'], meesho: [] };
+  const TIERS = { amazon: ['basic', 'standard', 'advanced', 'premium'], flipkart: ['bronze', 'silver', 'gold', 'platinum'], meesho: [] };
   const nice = s => String(s).replace(/_/g, ' ');
 
   function catOptions() {
@@ -1448,7 +1449,7 @@ const PSEngine = (function () {
       <div class="ps-set-grid" style="margin-top:16px">
         <div class="card"><h3 style="font-family:var(--display);font-size:15px;margin:0 0 8px">Amazon</h3>
           <div class="field"><label for="aChannel">Channel</label>${sel('aChannel', CHANNELS.amazon, a.channel || 'easy_ship')}</div>
-          <div class="field"><label for="aStep">STEP level (refund fee)</label>${sel('aStep', [['basic', 'Basic'], ['standard', 'Standard'], ['advanced', 'Advanced / Premium']], a.step_level || 'standard')}</div>
+          <div class="field"><label for="aStep">STEP level (weight handling &amp; refund fee)</label>${sel('aStep', [['basic', 'Basic'], ['standard', 'Standard'], ['advanced', 'Advanced'], ['premium', 'Premium']], a.step_level || 'standard')}</div>
           ${numF('aSelf', 'Self Ship: my courier cost ₹/order', a.self_ship_cost ?? 0, 0.5)}
           ${numF('aDivisor', 'Divisor (blank = all-platform value)', a.divisor, 1)}
           ${chk('aCap', 'Cap billable weight at 1.5 × dead', a.weight_cap)}</div>

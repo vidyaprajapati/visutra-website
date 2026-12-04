@@ -42,7 +42,7 @@ test('seed data loads once, every row has a source, and re-running does not dupl
   const r = await pool.query(`select (select count(*) from fee_rules where user_id is null) f, (select count(*) from ship_rates where user_id is null) s,
     (select count(*) from return_rules where user_id is null) r, (select count(*) from platform_settings where user_id is null) p,
     (select count(*) from fee_rules where source is null) + (select count(*) from ship_rates where source is null) + (select count(*) from return_rules where source is null) nosrc`);
-  assert.deepEqual(r.rows[0], { f: '53', s: '98', r: '51', p: '4', nosrc: '0' });
+  assert.deepEqual(r.rows[0], { f: '53', s: '252', r: '59', p: '4', nosrc: '0' });
 });
 
 test('RLS: everyone reads defaults; only admins change them; SKUs are private', async () => {
@@ -76,8 +76,11 @@ test('engine: hand-checked Flipkart price, return load and rounding', async () =
   assert.equal(E.r2(r.ev.returnLoad), 33.35, '(10%×222.40 + 5%×122.10) ÷ 85%');
   assert.ok(r.ev.profit >= 60);
   const a = E.runPlatform('amazon', input, rates, settings);
-  assert.ok(a.ev.ret.lines.some(l => /refund fee/.test(l.label) && E.r2(l.cost) === 53.1), 'Amazon standard refund fee ₹45 + 18% GST');
-  assert.ok(a.warnings.some(w => /forward shipping rate for 600 g/.test(w)), 'missing rate is flagged, not hidden');
+  assert.equal(a.ev.shipBase, 97, '600 g national Standard: 72 + 25');
+  assert.ok(a.price > 300 && a.price <= 500);
+  assert.ok(a.ev.ret.lines.some(l => /refund fee/.test(l.label) && E.r2(l.cost) === 82.6), 'Amazon standard refund fee ₹70 (₹301–500) + 18% GST');
+  // a rate that isn't in the tables is flagged, not hidden (Amazon Easy Ship stops at 12 kg)
+  assert.ok(E.runPlatform('amazon', Object.assign({}, input, { dead_wt_g: 13000 }), rates, settings).warnings.some(w => /forward shipping rate for 13000 g/.test(w)));
   // commission slab at ₹1,000 pushes the price up and raises a slab alert
   const big = E.runPlatform('flipkart', Object.assign({}, input, { l_cm: 20, b_cm: 15, h_cm: 3, dead_wt_g: 400, product_cost: 700, ads_cost: 0, return_pct: 8, rto_pct: 4, damage_pct: 0, unsellable_pct: 0, repack_cost: 0, target_type: 'pct', target_value: 15 }), rates, settings);
   assert.equal(big.price, 1399);
@@ -99,5 +102,19 @@ test('engine: hand-checked Flipkart price, return load and rounding', async () =
   assert.equal(m.warnings.length, 0);
   const m2 = E.runPlatform('meesho', Object.assign({}, small, { dead_wt_g: 2600 }), rates, settings);   // 2,600 g → 2.5–3 kg slab: ₹150 + 2 × ₹25
   assert.equal(E.r2(m2.ev.shipBase), 200);
+  // Amazon Easy Ship weight handling (STEP × zone) — Amazon's own calculator: 450 g national Standard = ₹72 (₹84.96 with GST)
+  const amzIn = Object.assign({}, small, { dead_wt_g: 450, l_cm: 10, b_cm: 10, h_cm: 10 });
+  const ws = (step, zone, g) => { const st = JSON.parse(JSON.stringify(settings)); st.amazon.step_level = step; st.common.zone_mode = 'national';
+    if (zone !== 'national') { st.common.zone_mode = 'mix'; st.common.zone_mix = { local: zone === 'local' ? 100 : 0, regional: zone === 'regional' ? 100 : 0, national: 0 }; }
+    return E.runPlatform('amazon', Object.assign({}, amzIn, { dead_wt_g: g }), rates, st).ev; };
+  assert.equal(E.r2(ws('standard', 'national', 450).shipBase + ws('standard', 'national', 450).shipGst), 84.96);
+  assert.equal(ws('basic', 'national', 1200).shipBase, 128, '76 + 25 + 27');
+  assert.equal(ws('premium', 'local', 6500).shipBase, 123, '34 + 13 + 4×15 + 2×8');
+  assert.equal(ws('standard', 'regional', 800).shipBase, 68, '51 + 17');
+  // refund fee: Premium = Advanced
+  const refund = ev => ev.ret.lines.find(l => /refund fee/.test(l.label));
+  const prem = ws('premium', 'national', 450), adv = ws('advanced', 'national', 450);
+  assert.match(refund(prem).label, /general, premium/);
+  assert.equal(prem.sp, adv.sp); assert.equal(refund(prem).amt, refund(adv).amt);
   assert.equal(E.runPlatform('meesho', Object.assign({}, input, { return_pct: 70, rto_pct: 30 }), rates, settings).error, 'Return % + RTO % (+ buffer) must be below 100%.');
 });
