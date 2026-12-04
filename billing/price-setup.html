@@ -104,6 +104,9 @@ label.chk input{width:auto;margin:0}
 .ps-chips .chip{font-family:var(--mono);font-size:11.5px;padding:5px 10px;border-radius:999px;border:1.5px dashed var(--thread);background:#fff;cursor:pointer;color:var(--ink)}
 .ps-chips .chip:hover{border-color:var(--paprika);color:var(--paprika-dark)}
 @media(max-width:520px){.ps-xrow{grid-template-columns:1fr 90px;}.ps-xrow label.chk{grid-column:1}}
+.ps-ship{align-items:flex-start!important;background:#F2F7FF;border:1.5px solid #C9D8F2;border-radius:10px;padding:10px 12px;line-height:1.35}
+.ps-ship input{margin-top:3px!important}
+.ps-alt{font-size:12.5px;background:var(--head-bg);border:1px dashed var(--thread);border-radius:8px;padding:7px 10px;line-height:1.4}
 .shell.ps-full{display:block;max-width:none;margin:0}
 @media(max-width:1100px){.ps-cards{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.ps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ps-set-grid{grid-template-columns:1fr}}
@@ -189,6 +192,7 @@ label.chk input{width:auto;margin:0}
         <div class="field"><label for="fRepack">Repack cost per return (₹)</label><input id="fRepack" type="number" min="0" step="0.01" value="0"></div>
         <div class="field"><label for="fDmg">Damaged on return %</label><input id="fDmg" type="number" min="0" max="100" step="0.5" value="0"></div>
         <div class="field"><label for="fUns">Unsellable on return %</label><input id="fUns" type="number" min="0" max="100" step="0.5" value="0"></div>
+        <div class="field wide"><label class="chk ps-ship"><input type="checkbox" id="fBuyerShip"> <span><b>Buyer pays shipping</b><br><span class="sub">The customer pays the shipping charge on top of your price, so your item price can be lower. Return &amp; RTO charges are still paid by you.</span></span></label></div>
       </div>
 
       <details class="ps-ov" id="ovBox">
@@ -412,7 +416,7 @@ const PSEngine = (function () {
       ship: rates.ship.filter(r => r.platform === p),
       ret: rates.ret.filter(r => r.platform === p)
     };
-    return {
+    const ctx = {
       p, input, cfg, cat, costs, wt, rows,
       gst: num(input.gst_rate, 5),
       returns: {
@@ -423,6 +427,21 @@ const PSEngine = (function () {
       },
       target
     };
+    /* Buyer pays shipping: the customer pays a shipping charge ON TOP of your item price, so the
+       item price can be lower by that much. Default charge = the platform's forward shipping incl.
+       GST (rounded up to ₹1) — you neither gain nor lose on delivery. Returns / RTO are still yours:
+       on a return the buyer is refunded, so the shipping they paid is gone as well. */
+    const yes = v => v === true || v === 'yes' || v === '1' || v === 1;
+    const shipOn = has(ov.buyer_ship) ? yes(ov.buyer_ship) : yes(input.buyer_ship);
+    ctx.buyerShipDefault = defaultBuyerShip(ctx);
+    ctx.buyerShip = shipOn ? (has(ov.buyer_ship_amt) ? Math.max(0, num(ov.buyer_ship_amt)) : ctx.buyerShipDefault) : 0;
+    return ctx;
+  }
+  function defaultBuyerShip(ctx) {
+    if (ctx.p === 'amazon' && ctx.cfg.channel === 'self_ship') return Math.ceil(ctx.cfg.self_ship - 1e-9);
+    const s = shipCost(ctx, 'forward', null, ctx.wt.charge);
+    if (!s.amt) return 0;
+    return Math.ceil((s.gstIncl ? s.amt : s.amt * (1 + FEE_GST / 100)) - 1e-9);
   }
 
   /* ---------- fee lookups ---------- */
@@ -553,9 +572,13 @@ const PSEngine = (function () {
   }
 
   /* ---------- full evaluation at one selling price ---------- */
-  function evaluate(ctx, sp, opts) {
+  function evaluate(ctx, itemPrice, opts) {
     opts = opts || {};
     const warn = opts.warn || null;
+    const buyerShip = ctx.buyerShip || 0;
+    // Everything below runs on the ORDER VALUE (item price + shipping the buyer pays): marketplace
+    // % fees, price slabs and Amazon's refund-fee slab are all on the price including shipping.
+    const sp = itemPrice + buyerShip;
     const R = Object.assign({}, ctx.returns, opts.returns || {});
     const netSP = sp / (1 + ctx.gst / 100);
     const fees = deliveredFees(ctx, sp, warn);
@@ -576,7 +599,7 @@ const PSEngine = (function () {
     const tcs = netSP * TCS_PCT / 100, tds = netSP * TDS_PCT / 100;
     const payout = sp - feeBase - feeGst - (fwd.platform ? shipBase + shipGst : 0) - tcs - tds;
     return {
-      sp, netSP, fees, fwd, feeBase, feeGst, shipBase, shipGst, gstCost, myCosts,
+      sp, itemPrice, buyerShip, netSP, fees, fwd, feeBase, feeGst, shipBase, shipGst, gstCost, myCosts,
       ret, rto, kept, returnLoad, profit, margin: netSP > 0 ? profit / netSP * 100 : 0,
       tcs, tds, payout,
       totalFees: feeBase + feeGst + (fwd.platform ? shipBase + shipGst : 0)
@@ -593,7 +616,8 @@ const PSEngine = (function () {
     if (!which || which === 'fees') { addRows(ctx.rows.fee); addRows(ctx.rows.ship); }
     if (!which || which === 'refund') addRows(ctx.rows.ret.filter(r => r.rule_type === 'refund_fee'));
     if (!which) addRows(ctx.rows.ret);
-    return Array.from(set).filter(x => x > 0).sort((a, b) => a - b);
+    const shift = ctx.buyerShip || 0;   // slabs are on the order value; the solver moves the item price
+    return Array.from(set).map(x => x - shift).filter(x => x > 0).sort((a, b) => a - b);
   }
 
   /* ---------- Rule 4: lowest price that meets the target ----------
@@ -687,7 +711,9 @@ const PSEngine = (function () {
         if (alt <= 0) continue;
         const e2 = evaluate(ctx, alt);
         const save = ev.totalFees - e2.totalFees;
-        if (save > 0.5) out.push({ lvl: 'info', text: `₹${fmt(price)} crosses the ₹${fmt(b)} fee slab — ₹${fmt(alt)} saves ₹${r2(save)} in fees (profit at ₹${fmt(alt)}: ${money(e2.profit)}).` });
+        if (save > 0.5) out.push({ lvl: 'info', text: ctx.buyerShip
+          ? `Customer pays ₹${fmt(price + ctx.buyerShip)} — over the ₹${fmt(b + ctx.buyerShip)} fee slab. Item price ₹${fmt(alt)} (customer pays ₹${fmt(alt + ctx.buyerShip)}) saves ₹${r2(save)} in fees (profit ${money(e2.profit)}).`
+          : `₹${fmt(price)} crosses the ₹${fmt(b)} fee slab — ₹${fmt(alt)} saves ₹${r2(save)} in fees (profit at ₹${fmt(alt)}: ${money(e2.profit)}).` });
       }
     }
     if (ctx.p === 'amazon') {
@@ -722,6 +748,11 @@ const PSEngine = (function () {
     const warn = [];
     const ev = evaluate(ctx, sol.price, { warn });
     res.warnings = Array.from(new Set(warn));
+    // the same product the other way round (buyer pays shipping ⇄ you pay it), for comparison
+    const flip = Object.assign({}, ov || {}, { buyer_ship: ctx.buyerShip > 0 ? 'no' : 'yes' });
+    const ctxAlt = buildContext(p, input, rates, settings, flip);
+    const solAlt = solve(ctxAlt);
+    res.alt = solAlt.price ? { buyerShip: ctxAlt.buyerShip, price: solAlt.price, profit: evaluate(ctxAlt, solAlt.price).profit } : null;
     Object.assign(res, {
       raw: sol.raw, price: sol.price, noReturnPrice: noRet.price, ev,
       breakEven: breakEvenReturn(ctx, sol.price),
@@ -897,7 +928,8 @@ const PSEngine = (function () {
     target_value: 'fTVal', target_type: 'fTType', return_pct: 'fRet', rto_pct: 'fRto', repack_cost: 'fRepack', damage_pct: 'fDmg', unsellable_pct: 'fUns' };
   const OV_ROWS = [
     ['return_pct', 'Return %', 'num'], ['rto_pct', 'RTO %', 'num'], ['target_value', 'Target', 'num'], ['target_type', 'Target type', 'ttype'],
-    ['channel', 'Channel', 'channel'], ['tier', 'Tier / STEP level', 'tier']
+    ['channel', 'Channel', 'channel'], ['tier', 'Tier / STEP level', 'tier'],
+    ['buyer_ship', 'Buyer pays shipping', 'yn'], ['buyer_ship_amt', 'Buyer shipping ₹ (blank = platform rate + GST)', 'num']
   ];
   const CHANNELS = { amazon: ['easy_ship', 'fba', 'seller_flex', 'self_ship'], flipkart: ['standard', 'fbf'], meesho: ['standard'] };
   const TIERS = { amazon: ['basic', 'standard', 'advanced', 'premium'], flipkart: ['bronze', 'silver', 'gold', 'platinum'], meesho: [] };
@@ -921,6 +953,7 @@ const PSEngine = (function () {
     const cell = (p, key, kind) => {
       const id = `ov_${p}_${key}`;
       if (kind === 'num') return `<input id="${id}" type="number" step="0.5" placeholder="same">`;
+      if (kind === 'yn') return `<select id="${id}"><option value="">same as tick</option><option value="yes">yes</option><option value="no">no</option></select>`;
       if (kind === 'ttype') return `<select id="${id}"><option value="">same</option><option value="amt">₹</option><option value="pct">%</option></select>`;
       if (kind === 'channel') return `<select id="${id}"><option value="">from Settings</option>${CHANNELS[p].map(c => `<option value="${c}">${nice(c)}</option>`).join('')}</select>`;
       if (kind === 'tier') return TIERS[p].length ? `<select id="${id}"><option value="">from Settings</option>${TIERS[p].map(c => `<option value="${c}">${c}</option>`).join('')}</select>` : '<span class="sub">—</span>';
@@ -952,6 +985,7 @@ const PSEngine = (function () {
       i[k] = ['sku', 'name', 'pack_type', 'target_type'].includes(k) ? el.value.trim() : n(el.value, 0);
     }
     i.cat_map = { amazon: $('fCatAmz').value, amazon_refund: $('fCatRefund').value, flipkart: $('fCatFk').value, meesho: $('fCatMs').value };
+    i.buyer_ship = $('fBuyerShip').checked;
     i.extra_costs = readExtras();
     i.overrides = readOverrides();
     return i;
@@ -965,6 +999,7 @@ const PSEngine = (function () {
     if (c.meesho !== undefined) $('fCatMs').value = c.meesho;
     fillOverrides(i.overrides || {});
     fillExtras(i.extra_costs || []);
+    $('fBuyerShip').checked = !!i.buyer_ship;
   }
 
   /* ---------- extra cost lines (transport, tape, poly bag …) ---------- */
@@ -1077,7 +1112,10 @@ const PSEngine = (function () {
     return `<div class="ps-card${r.isBest ? ' best' : ''}">
       <h4>${r.label} ${tags}</h4>
       <div class="sub" style="margin-top:-6px">${esc(chan)}</div>
-      <div class="ps-price">${inr0(r.price)}<small>Exact ${inr(r.raw)} · without returns ${inr0(r.noReturnPrice)}<br>Return-protected adds ${inr0(r.price - (r.noReturnPrice || 0))}</small></div>
+      <div class="ps-price">${inr0(r.price)}<small>${c.buyerShip ? `<b>Item price</b> + ₹${c.buyerShip} shipping paid by buyer = <b>customer pays ${inr0(r.price + c.buyerShip)}</b><br>` : ''}Exact ${inr(r.raw)} · without returns ${inr0(r.noReturnPrice)}<br>Return-protected adds ${inr0(r.price - (r.noReturnPrice || 0))}</small></div>
+      ${r.alt ? `<div class="ps-alt">${r.alt.buyerShip
+        ? `If <b>buyer pays shipping</b> (₹${r.alt.buyerShip}): item price <b>${inr0(r.alt.price)}</b> → customer pays ${inr0(r.alt.price + r.alt.buyerShip)} · profit ${inr(r.alt.profit)}`
+        : `If <b>you pay shipping</b> (free delivery): price <b>${inr0(r.alt.price)}</b> · profit ${inr(r.alt.profit)}`}</div>` : ''}
       <div class="ps-kv">
         <span>Profit / kept order</span><span class="${cls(e.profit)}">${inr(e.profit)} (${pct(e.margin)})</span>
         <span>Payout from ${r.label}</span><span>${inr(e.payout)}</span>
@@ -1096,7 +1134,11 @@ const PSEngine = (function () {
     const e = r.ev, c = r.ctx, R = c.returns, itc = c.cfg.itc;
     const row = (a, b, k) => `<tr class="${k || ''}"><td>${a}</td><td>${b}</td></tr>`;
     const rows = [];
-    rows.push(row('Selling price', inr(e.sp)));
+    if (e.buyerShip) {
+      rows.push(row('Item price', inr(e.itemPrice)));
+      rows.push(row('+ Shipping paid by buyer', inr(e.buyerShip), 'sub'));
+      rows.push(row('<b>Customer pays (order value)</b>', '<b>' + inr(e.sp) + '</b>'));
+    } else rows.push(row('Selling price', inr(e.sp)));
     rows.push(row(`− Product GST ${c.gst}%`, inr(e.sp - e.netSP), 'sub'));
     rows.push(row('<b>Net selling price</b>', '<b>' + inr(e.netSP) + '</b>'));
     e.fees.forEach(f => rows.push(row(`− ${esc(f.label)}${f.pct !== null && f.pct !== undefined ? ' (' + f.pct + '%)' : ''}`, inr(f.amt), 'sub')));
@@ -1128,7 +1170,7 @@ const PSEngine = (function () {
       l_cm: i.l_cm || null, b_cm: i.b_cm || null, h_cm: i.h_cm || null, dead_wt_g: i.dead_wt_g || null, pack_type: i.pack_type || 'flyer',
       product_cost: i.product_cost, packing_cost: i.packing_cost, label_cost: i.label_cost, ads_cost: i.ads_cost, other_cost: i.other_cost, gst_rate: i.gst_rate,
       inputs: { target_type: i.target_type, target_value: i.target_value, return_pct: i.return_pct, rto_pct: i.rto_pct, damage_pct: i.damage_pct,
-        unsellable_pct: i.unsellable_pct, repack_cost: i.repack_cost, overrides: i.overrides, extra_costs: i.extra_costs }
+        unsellable_pct: i.unsellable_pct, repack_cost: i.repack_cost, overrides: i.overrides, extra_costs: i.extra_costs, buyer_ship: !!i.buyer_ship }
     };
   }
   function inputFromSku(s) {
@@ -1138,7 +1180,7 @@ const PSEngine = (function () {
       product_cost: +s.product_cost, packing_cost: +s.packing_cost, label_cost: +s.label_cost, ads_cost: +s.ads_cost, other_cost: +s.other_cost, gst_rate: +s.gst_rate,
       target_type: x.target_type || 'amt', target_value: n(x.target_value, 0), return_pct: n(x.return_pct, 0), rto_pct: n(x.rto_pct, 0),
       damage_pct: n(x.damage_pct, 0), unsellable_pct: n(x.unsellable_pct, 0), repack_cost: n(x.repack_cost, 0), overrides: x.overrides || {},
-      extra_costs: Array.isArray(x.extra_costs) ? x.extra_costs : []
+      extra_costs: Array.isArray(x.extra_costs) ? x.extra_costs : [], buyer_ship: !!x.buyer_ship
     };
   }
   function platRow(skuId, p, res, input, finalPrice) {
@@ -1211,7 +1253,7 @@ const PSEngine = (function () {
       const x = s.inputs || {};
       const cells = P.map(p => {
         const c = r[p];
-        const rec = c.pr && c.pr.recommended_price ? `rec ${inr0(c.pr.recommended_price)}` : 'not calculated';
+        const rec = (c.pr && c.pr.recommended_price ? `rec ${inr0(c.pr.recommended_price)}` : 'not calculated') + (c.ctx.buyerShip ? ` · +₹${c.ctx.buyerShip} ship by buyer` : '');
         return `<td class="price"><input type="number" step="1" min="0" value="${c.price || ''}" data-act="final" data-id="${s.id}" data-p="${p}">
           <span class="pp ${c.ev ? cls(c.low ? -1 : 1) : ''}">${c.ev ? inr(c.ev.profit) + ' · ' + pct(c.ev.margin) : '—'}</span><span class="pp sub">${rec}</span></td>`;
       }).join('');
@@ -1279,12 +1321,12 @@ const PSEngine = (function () {
   }
   function exportCsv() {
     const p = $('csvPlat').value;
-    const head = ['SKU', 'Name', 'Product cost', 'Packing+label+ads+other+extra', 'Recommended price', 'Final price', 'Profit at final', 'Margin %', 'Return %', 'RTO %', 'Payout', 'Total fees', 'Shipping'];
+    const head = ['SKU', 'Name', 'Product cost', 'Packing+label+ads+other+extra', 'Recommended price', 'Final price', 'Profit at final', 'Margin %', 'Return %', 'RTO %', 'Payout', 'Total fees', 'Shipping', 'Buyer pays shipping ₹'];
     const lines = [head];
     SKUS.forEach(s => {
       const r = skuEval(s)[p], pr = r.pr || {};
       lines.push([s.sku, s.name || '', E.r2(+s.product_cost), E.r2(r.ctx.costs.extraTotal + r.ctx.costs.packing + r.ctx.costs.label + r.ctx.costs.ads + r.ctx.costs.other), pr.recommended_price || '', r.price || '', r.ev ? E.r2(r.ev.profit) : '', r.ev ? E.r2(r.ev.margin) : '',
-        pr.return_pct ?? '', pr.rto_pct ?? '', r.ev ? E.r2(r.ev.payout) : '', r.ev ? E.r2(r.ev.feeBase + r.ev.feeGst) : '', r.ev ? E.r2(r.ev.shipBase + r.ev.shipGst) : '']);
+        pr.return_pct ?? '', pr.rto_pct ?? '', r.ev ? E.r2(r.ev.payout) : '', r.ev ? E.r2(r.ev.feeBase + r.ev.feeGst) : '', r.ev ? E.r2(r.ev.shipBase + r.ev.shipGst) : '', r.ctx.buyerShip || 0]);
     });
     const csv = lines.map(l => l.map(v => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
     download(`visutra-prices-${p}-${SIDE}-${new Date().toISOString().slice(0, 10)}.csv`, '﻿' + csv, 'text/csv');

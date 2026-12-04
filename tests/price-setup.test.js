@@ -116,5 +116,16 @@ test('engine: hand-checked Flipkart price, return load and rounding', async () =
   const prem = ws('premium', 'national', 450), adv = ws('advanced', 'national', 450);
   assert.match(refund(prem).label, /general, premium/);
   assert.equal(prem.sp, adv.sp); assert.equal(refund(prem).amt, refund(adv).amt);
+  // Buyer pays shipping: customer pays the platform's shipping + GST on top; returns stay the seller's cost
+  for (const p of ['amazon', 'flipkart', 'meesho']) {
+    const off = E.runPlatform(p, small, rates, settings), on = E.runPlatform(p, Object.assign({}, small, { buyer_ship: true }), rates, settings);
+    const shipCash = off.ev.shipBase + off.ev.shipGst;
+    assert.equal(on.ctx.buyerShip, Math.ceil(shipCash - 1e-9), p + ': buyer shipping = platform shipping incl. GST');
+    assert.ok(on.price < off.price, p + ': item price is lower');
+    assert.equal(E.r2(on.ev.ret.total), E.r2(E.evaluate(off.ctx, on.ev.sp).ret.total), p + ': return / RTO cost unchanged — paid by the seller');
+    assert.ok(on.ev.profit >= small.target_value - 0.01);
+    assert.equal(off.alt.price, on.price, p + ': the card shows the other option');
+  }
+  assert.equal(E.runPlatform('meesho', Object.assign({}, small, { buyer_ship: true }), rates, settings).ctx.buyerShip, 89, 'Meesho 0–500 g national ₹75 + 18% = ₹88.50 → ₹89');
   assert.equal(E.runPlatform('meesho', Object.assign({}, input, { return_pct: 70, rto_pct: 30 }), rates, settings).error, 'Return % + RTO % (+ buffer) must be below 100%.');
 });
