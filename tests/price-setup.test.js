@@ -42,7 +42,7 @@ test('seed data loads once, every row has a source, and re-running does not dupl
   const r = await pool.query(`select (select count(*) from fee_rules where user_id is null) f, (select count(*) from ship_rates where user_id is null) s,
     (select count(*) from return_rules where user_id is null) r, (select count(*) from platform_settings where user_id is null) p,
     (select count(*) from fee_rules where source is null) + (select count(*) from ship_rates where source is null) + (select count(*) from return_rules where source is null) nosrc`);
-  assert.deepEqual(r.rows[0], { f: '53', s: '41', r: '51', p: '4', nosrc: '0' });
+  assert.deepEqual(r.rows[0], { f: '53', s: '98', r: '51', p: '4', nosrc: '0' });
 });
 
 test('RLS: everyone reads defaults; only admins change them; SKUs are private', async () => {
@@ -89,5 +89,15 @@ test('engine: hand-checked Flipkart price, return load and rounding', async () =
   assert.equal(E.r2(drop), E.r2(8 + (0.10 * 3 + 0.05 * 3) / 0.85), '₹8 per order + poly bag lost on 10% returns & 5% RTO');
   assert.ok(rx.ev.ret.lines.some(l => l.label === 'Poly bag lost') && !rx.ev.ret.lines.some(l => /Transport/.test(l.label)));
   assert.equal(rx.price, 389);
+  // Meesho 2026 rate card (PDF): 0–500 g national ₹75 + 18% = ₹88.50; one return ₹157 + 18% = ₹185.26; RTO ₹0 courier fee
+  const small = Object.assign({}, input, { l_cm: 20, b_cm: 15, h_cm: 3, dead_wt_g: 400, damage_pct: 0, unsellable_pct: 0, repack_cost: 0, packing_cost: 0, label_cost: 0 });
+  const m = E.runPlatform('meesho', small, rates, settings);
+  assert.equal(m.wt.charge, 400);
+  assert.equal(E.r2(m.ev.shipBase + m.ev.shipGst), 88.5);
+  assert.equal(E.r2(m.ev.ret.lines.find(l => l.label === 'Reverse shipping').cost), 185.26);
+  assert.equal(m.ev.rto.total, 0, 'RTO: no courier fee, nothing else lost when packing is ₹0');
+  assert.equal(m.warnings.length, 0);
+  const m2 = E.runPlatform('meesho', Object.assign({}, small, { dead_wt_g: 2600 }), rates, settings);   // 2,600 g → 2.5–3 kg slab: ₹150 + 2 × ₹25
+  assert.equal(E.r2(m2.ev.shipBase), 200);
   assert.equal(E.runPlatform('meesho', Object.assign({}, input, { return_pct: 70, rto_pct: 30 }), rates, settings).error, 'Return % + RTO % (+ buffer) must be below 100%.');
 });

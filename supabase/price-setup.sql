@@ -358,18 +358,8 @@ begin
     ('flipkart','reverse',null,null,'national',2001,  5000, null,null, 140, false, fk_pdf || ' (indicative, = forward)', false, 'enter real reverse rates'),
     ('flipkart','reverse',null,null,'local',   5001, 12000, null,null,  80, false, fk_pdf || ' (indicative, = forward)', false, 'enter real reverse rates'),
     ('flipkart','reverse',null,null,'regional',5001, 12000, null,null, 130, false, fk_pdf || ' (indicative, = forward)', false, 'enter real reverse rates'),
-    ('flipkart','reverse',null,null,'national',5001, 12000, null,null, 180, false, fk_pdf || ' (indicative, = forward)', false, 'enter real reverse rates'),
-    -- Meesho reverse (customer return) — flat for all couriers & zones, GST included
-    ('meesho','reverse',null,null,'all',    0,  500, null,null, 157, true, ms_card, true, null),
-    ('meesho','reverse',null,null,'all',  501, 1000, null,null, 175, true, ms_card, true, null),
-    ('meesho','reverse',null,null,'all', 1001, 1500, null,null, 218, true, ms_card, true, null),
-    ('meesho','reverse',null,null,'all', 1501, 2000, null,null, 258, true, ms_card, true, null),
-    ('meesho','reverse',null,null,'all', 2001, 2500, null,null, 269, true, ms_card, true, null),
-    ('meesho','reverse',null,null,'all', 2501, null, null,null, null,true, ms_card, false, 'above 2,500 g — enter manually'),
-    -- Meesho forward (enter from your supplier panel)
-    ('meesho','forward',null,null,'local',    0, 500, null,null, 40, false, 'Meesho supplier panel (example)', false, 'enter yours from the supplier panel'),
-    ('meesho','forward',null,null,'regional', 0, 500, null,null, 52, false, 'Meesho supplier panel (example)', false, 'enter yours from the supplier panel'),
-    ('meesho','forward',null,null,'national', 0, 500, null,null, 78, false, 'Meesho supplier panel (example)', false, 'enter yours from the supplier panel');
+    ('flipkart','reverse',null,null,'national',5001, 12000, null,null, 180, false, fk_pdf || ' (indicative, = forward)', false, 'enter real reverse rates');
+    -- (Meesho shipping rows are loaded by section 4 below — Meesho 2026 rate card)
   end if;
 
   -- ===== return_rules =====
@@ -443,4 +433,68 @@ begin
     (null,'flipkart', 'standard', 'silver', null,      null,null,null,false,null,null,50,  null,null,null),
     (null,'meesho',   'standard', null,     null,      null,null,null,false,null,null,null,null,null,null)
   on conflict on constraint platform_settings_user_platform do nothing;
+end $$;
+
+-- ---------------------------------------------------------------------
+-- 4. MEESHO 2026 RATE CARD  (source: "Meesho Seller Shipping Policy & Rate
+--    Cards (2026)" PDF). Runs once — on a new install AND on a database where
+--    an older version of this file was already run. It replaces only the
+--    GLOBAL Meesho shipping rows (your own overrides are kept).
+--    • Forward: chargeable weight (dead vs L×B×H÷5000), 3 zones, + 18% GST
+--    • Reverse (customer return): ₹157 for 0–500 g, EXCLUDING 18% GST (≈ ₹185.26)
+--    • RTO: ₹0 reverse fee — you lose only packing
+--    • 0% commission, 0 collection fee (prepaid & COD)
+-- ---------------------------------------------------------------------
+do $$
+declare
+  src  text := 'Meesho Seller Shipping Policy & Rate Cards (2026)';
+  note text := 'Supplier Panel rates can vary slightly by pickup warehouse tier & category';
+  k    int;
+begin
+  if exists (select 1 from public.ship_rates where user_id is null and platform = 'meesho' and source = src) then
+    return;   -- already on the 2026 rate card
+  end if;
+
+  delete from public.ship_rates where user_id is null and platform = 'meesho';
+
+  -- Forward: listed slabs up to 2 kg
+  insert into public.ship_rates (platform, direction, zone, wt_from_g, wt_to_g, rate, gst_included, effective_from, source, verified, note) values
+    ('meesho','forward','local',      0,  500,  50, false, '2026-01-01', src, true, note),
+    ('meesho','forward','regional',   0,  500,  60, false, '2026-01-01', src, true, note),
+    ('meesho','forward','national',   0,  500,  75, false, '2026-01-01', src, true, note),
+    ('meesho','forward','local',    501, 1000,  68, false, '2026-01-01', src, true, note),
+    ('meesho','forward','regional', 501, 1000,  80, false, '2026-01-01', src, true, note),
+    ('meesho','forward','national', 501, 1000, 100, false, '2026-01-01', src, true, note),
+    ('meesho','forward','local',   1001, 1500,  86, false, '2026-01-01', src, true, note),
+    ('meesho','forward','regional',1001, 1500, 100, false, '2026-01-01', src, true, note),
+    ('meesho','forward','national',1001, 1500, 125, false, '2026-01-01', src, true, note),
+    ('meesho','forward','local',   1501, 2000, 104, false, '2026-01-01', src, true, note),
+    ('meesho','forward','regional',1501, 2000, 120, false, '2026-01-01', src, true, note),
+    ('meesho','forward','national',1501, 2000, 150, false, '2026-01-01', src, true, note);
+  -- Forward: each additional 500 g = +₹18 local / +₹20 zonal / +₹25 national (2.5 kg … 10 kg)
+  for k in 1..16 loop
+    insert into public.ship_rates (platform, direction, zone, wt_from_g, wt_to_g, rate, gst_included, effective_from, source, verified, note) values
+      ('meesho','forward','local',    2000 + (k-1)*500 + 1, 2000 + k*500, 104 + 18*k, false, '2026-01-01', src, true, 'each extra 500 g +₹18'),
+      ('meesho','forward','regional', 2000 + (k-1)*500 + 1, 2000 + k*500, 120 + 20*k, false, '2026-01-01', src, true, 'each extra 500 g +₹20'),
+      ('meesho','forward','national', 2000 + (k-1)*500 + 1, 2000 + k*500, 150 + 25*k, false, '2026-01-01', src, true, 'each extra 500 g +₹25');
+  end loop;
+
+  -- Reverse (customer return), unified for all couriers & zones — EXCLUDING GST
+  insert into public.ship_rates (platform, direction, zone, wt_from_g, wt_to_g, rate, gst_included, effective_from, source, verified, note) values
+    ('meesho','reverse','all',    0,  500, 157, false, '2026-06-24', src, true,  'unified reverse rate (was ₹153) + 18% GST'),
+    ('meesho','reverse','all',  501, 1000, 202, false, '2026-06-24', src, false, 'PDF: higher slabs start at ₹202 (earlier card said ₹175) — check your Supplier Panel'),
+    ('meesho','reverse','all', 1001, 1500, 218, false, '2026-06-24', src, false, 'PDF: higher slabs ₹202–₹269+ — check the exact bracket in your Supplier Panel'),
+    ('meesho','reverse','all', 1501, 2000, 258, false, '2026-06-24', src, false, 'PDF: higher slabs ₹202–₹269+ — check the exact bracket in your Supplier Panel'),
+    ('meesho','reverse','all', 2001, 2500, 269, false, '2026-06-24', src, false, 'PDF: higher slabs ₹202–₹269+ — check the exact bracket in your Supplier Panel'),
+    ('meesho','reverse','all', 2501, null, null, false, '2026-06-24', src, false, 'above 2,500 g — enter from your Supplier Panel');
+
+  -- Return / RTO rules: reverse fee is + GST; RTO costs ₹0 courier fee (only packing lost)
+  update public.return_rules set gst_included = false, source = src, verified = true, note = 'reverse fee + 18% GST, all couriers & zones'
+   where user_id is null and platform = 'meesho' and rule_type = 'reverse_ship';
+  update public.return_rules set source = src, verified = true, note = 'RTO: ₹0 reverse fee'
+   where user_id is null and platform = 'meesho' and rule_type in ('rto_ship', 'forward_lost') and applies_to = 'rto';
+  update public.return_rules set source = src, verified = true
+   where user_id is null and platform = 'meesho' and rule_type = 'fee_lost';
+  update public.fee_rules set source = src, verified = true
+   where user_id is null and platform = 'meesho' and fee_type in ('commission', 'collection');
 end $$;
