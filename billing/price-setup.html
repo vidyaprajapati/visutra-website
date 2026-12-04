@@ -95,6 +95,15 @@ details.ps-ov summary{cursor:pointer;font-weight:600;font-size:13.5px}
 label.chk input{width:auto;margin:0}
 .ps-toolbar input:not([type=checkbox]),.ps-toolbar select,.ps-grid-tbl input:not([type=checkbox]),.ps-grid-tbl select,.ps-ov input,.ps-ov select,.ps-inline select{padding:7px 10px;border:1.5px solid var(--thread);border-radius:8px;font-family:var(--body);font-size:13px;background:#fff;color:var(--ink)}
 .ps-inline select{padding:10px 8px;font-size:13.5px;max-width:52%}
+.ps-extra{margin-top:14px;border:1px dashed var(--thread);border-radius:var(--radius-sm);padding:12px 14px;background:#FFFCF7}
+.ps-extra-head{font-size:13.5px;margin-bottom:8px}
+.ps-xrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.ps-xrow input[type=text],.ps-xrow input[type=number]{padding:9px 11px;border:1.5px solid var(--thread);border-radius:8px;font-family:var(--body);font-size:14px;background:#fff;width:100%;color:var(--ink)}
+.ps-xrow label.chk{font-size:12.5px;white-space:nowrap}
+.ps-chips{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.ps-chips .chip{font-family:var(--mono);font-size:11.5px;padding:5px 10px;border-radius:999px;border:1.5px dashed var(--thread);background:#fff;cursor:pointer;color:var(--ink)}
+.ps-chips .chip:hover{border-color:var(--paprika);color:var(--paprika-dark)}
+@media(max-width:520px){.ps-xrow{grid-template-columns:1fr 90px;}.ps-xrow label.chk{grid-column:1}}
 .shell.ps-full{display:block;max-width:none;margin:0}
 @media(max-width:1100px){.ps-cards{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.ps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ps-set-grid{grid-template-columns:1fr}}
@@ -160,6 +169,15 @@ label.chk input{width:auto;margin:0}
         <div class="field"><label for="fLabel">Label</label><input id="fLabel" type="number" min="0" step="0.01" value="0"></div>
         <div class="field"><label for="fAds">Ads per order</label><input id="fAds" type="number" min="0" step="0.01" value="0"></div>
         <div class="field"><label for="fOther">Other</label><input id="fOther" type="number" min="0" step="0.01" value="0"></div>
+      </div>
+      <div class="ps-extra">
+        <div class="ps-extra-head"><b>Extra costs</b> <span class="sub">— your own cost lines, ₹ per order. Tick <i>lost on return</i> for things you can't reuse when a parcel comes back.</span></div>
+        <div id="extraRows"></div>
+        <div class="ps-chips">
+          <button type="button" class="btn small primary" id="extraAdd">+ Add cost</button>
+          <span class="sub">Quick add:</span><span id="extraChips"></span>
+        </div>
+        <div class="sub" id="extraTotal"></div>
       </div>
 
       <h3>Profit target &amp; returns</h3>
@@ -375,8 +393,13 @@ const PSEngine = (function () {
     const cat = input.cat_map || {};
     const costs = {
       product: num(input.product_cost), packing: num(input.packing_cost), label: num(input.label_cost),
-      ads: num(input.ads_cost), other: num(input.other_cost)
+      ads: num(input.ads_cost), other: num(input.other_cost),
+      // your own named cost lines: transport, tape, poly bag … (₹ per order)
+      extras: (Array.isArray(input.extra_costs) ? input.extra_costs : [])
+        .filter(x => x && num(x.amt) > 0)
+        .map(x => ({ name: String(x.name || '').trim() || 'Other cost', amt: num(x.amt), lost: !!x.lost }))
     };
+    costs.extraTotal = costs.extras.reduce((a, x) => a + x.amt, 0);
     const retPct = num(has(ov.return_pct) ? ov.return_pct : input.return_pct);
     const rtoPct = num(has(ov.rto_pct) ? ov.rto_pct : input.rto_pct);
     const target = {
@@ -521,6 +544,7 @@ const PSEngine = (function () {
     // my own losses
     const c = ctx.costs, R = ctx.returns;
     add('Packing & label lost', c.packing + c.label, false, false);
+    c.extras.filter(x => x.lost).forEach(x => add(`${x.name} lost`, x.amt, false, false));
     add('Repack cost', R.repack, false, false);
     add(`Damage ${r2(R.damage * 100)}% × product`, R.damage * c.product, false, false);
     add(`Unsellable ${r2(R.unsellable * 100)}% × product`, R.unsellable * c.product, false, false);
@@ -541,7 +565,7 @@ const PSEngine = (function () {
     if (fwd.platform) { const g = withGst(ctx, fwd.amt, fwd.gstIncl); shipBase = g.base; shipGst = g.gst; }
     const gstCost = ctx.cfg.itc ? 0 : feeGst + shipGst;
     const c = ctx.costs;
-    const myCosts = c.product + c.packing + c.label + c.ads + c.other;
+    const myCosts = c.product + c.packing + c.label + c.ads + c.other + c.extraTotal;
     const ctxR = Object.assign({}, ctx, { returns: R });
     const ret = eventLoss(ctxR, 'return', sp, fees, fwd, warn);
     const rto = eventLoss(ctxR, 'rto', sp, fees, fwd, warn);
@@ -927,6 +951,7 @@ const PSEngine = (function () {
       i[k] = ['sku', 'name', 'pack_type', 'target_type'].includes(k) ? el.value.trim() : n(el.value, 0);
     }
     i.cat_map = { amazon: $('fCatAmz').value, amazon_refund: $('fCatRefund').value, flipkart: $('fCatFk').value, meesho: $('fCatMs').value };
+    i.extra_costs = readExtras();
     i.overrides = readOverrides();
     return i;
   }
@@ -938,6 +963,38 @@ const PSEngine = (function () {
     if (c.flipkart) $('fCatFk').value = c.flipkart;
     if (c.meesho !== undefined) $('fCatMs').value = c.meesho;
     fillOverrides(i.overrides || {});
+    fillExtras(i.extra_costs || []);
+  }
+
+  /* ---------- extra cost lines (transport, tape, poly bag …) ---------- */
+  const EXTRA_PRESETS = [['Transport / freight in', false], ['Poly bag', true], ['Tape', true], ['Tag / sticker', true], ['Stitching / labour', false], ['Courier pickup', false], ['Bubble wrap', true], ['Storage', false]];
+  function extraRowHtml(x) {
+    return `<div class="ps-xrow"><input type="text" class="xName" placeholder="Cost name, e.g. Transport" value="${esc(x.name || '')}">
+      <input type="number" class="xAmt" min="0" step="0.01" placeholder="₹ / order" value="${x.amt ?? ''}">
+      <label class="chk"><input type="checkbox" class="xLost"${x.lost ? ' checked' : ''}> lost on return</label>
+      <button type="button" class="btn small xDel" title="Remove">✕</button></div>`;
+  }
+  function readExtras() {
+    return Array.from(document.querySelectorAll('#extraRows .ps-xrow')).map(r => ({
+      name: r.querySelector('.xName').value.trim(), amt: n(r.querySelector('.xAmt').value, 0), lost: r.querySelector('.xLost').checked
+    })).filter(x => x.name || x.amt);
+  }
+  function fillExtras(list) { $('extraRows').innerHTML = list.map(extraRowHtml).join(''); extraTotal(); }
+  function addExtra(x) {
+    $('extraRows').insertAdjacentHTML('beforeend', extraRowHtml(x || {}));
+    const rows = $('extraRows').querySelectorAll('.ps-xrow'), last = rows[rows.length - 1];
+    (x && x.name ? last.querySelector('.xAmt') : last.querySelector('.xName')).focus();
+    extraTotal();
+  }
+  function extraTotal() {
+    const xs = readExtras(), tot = xs.reduce((a, x) => a + x.amt, 0), lost = xs.filter(x => x.lost).reduce((a, x) => a + x.amt, 0);
+    $('extraTotal').textContent = xs.length ? `Extra costs: ${inr(tot)} per order${lost ? ` · ${inr(lost)} of it lost on each return / RTO` : ''}` : '';
+    const used = new Set(xs.map(x => x.name.toLowerCase()));
+    const left = EXTRA_PRESETS.filter(([nm]) => !used.has(nm.toLowerCase())), key = left.map(x => x[0]).join('|');
+    if (key === extraTotal._key) return;          // don't redraw chips under the mouse (a click would be lost)
+    extraTotal._key = key;
+    $('extraChips').innerHTML = left
+      .map(([nm, lost]) => `<button type="button" class="chip" data-name="${esc(nm)}" data-lost="${lost ? 1 : 0}">+ ${esc(nm)}</button>`).join(' ');
   }
   function validate(i) {
     const errs = [];
@@ -953,9 +1010,15 @@ const PSEngine = (function () {
     const formEl = $('tab-calc').querySelector('.ps-form');
     formEl.addEventListener('input', onFormChange);
     formEl.addEventListener('change', onFormChange);
+    $('extraAdd').onclick = () => addExtra();
+    $('extraChips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { addExtra({ name: b.dataset.name, lost: b.dataset.lost === '1' }); onFormChange(); } });
+    $('extraRows').addEventListener('click', e => { const b = e.target.closest('.xDel'); if (b) { b.closest('.ps-xrow').remove(); extraTotal(); onFormChange(); } });
+    $('extraRows').addEventListener('input', extraTotal);
+    $('extraRows').addEventListener('change', extraTotal);
+    if (!$('extraRows').children.length) extraTotal();
     $('calcBtn').onclick = () => { LIVE = true; calculate(true); };
     $('saveBtn').onclick = saveSku;
-    $('resetBtn').onclick = () => { if (!confirm('Clear the form for a new SKU?')) return; fillForm({ gst_rate: 5, packing_cost: 0, label_cost: 0, ads_cost: 0, other_cost: 0, target_value: 50, target_type: 'amt', return_pct: 10, rto_pct: 5, repack_cost: 0, damage_pct: 0, unsellable_pct: 0, cat_map: {} }); LIVE = false; $('results').innerHTML = ''; localStorage.removeItem(DRAFT_KEY); };
+    $('resetBtn').onclick = () => { if (!confirm('Clear the form for a new SKU? (Your extra cost lines stay — they are usually the same for every SKU.)')) return; const keepX = readExtras(); fillForm({ extra_costs: keepX, gst_rate: 5, packing_cost: 0, label_cost: 0, ads_cost: 0, other_cost: 0, target_value: 50, target_type: 'amt', return_pct: 10, rto_pct: 5, repack_cost: 0, damage_pct: 0, unsellable_pct: 0, cat_map: {} }); LIVE = false; $('results').innerHTML = ''; localStorage.removeItem(DRAFT_KEY); };
     $('fSku').addEventListener('change', () => { const s = SKUS.find(x => x.sku.toLowerCase() === $('fSku').value.trim().toLowerCase()); if (s) openSku(s.id); });
     $('fCostPick').addEventListener('change', e => {
       const p = PURCHASES[+e.target.value]; e.target.value = '';
@@ -1042,6 +1105,7 @@ const PSEngine = (function () {
     if (c.costs.packing + c.costs.label) rows.push(row('− Packing + label', inr(c.costs.packing + c.costs.label), 'sub'));
     if (c.costs.ads) rows.push(row('− Ads', inr(c.costs.ads), 'sub'));
     if (c.costs.other) rows.push(row('− Other', inr(c.costs.other), 'sub'));
+    c.costs.extras.forEach(x => rows.push(row(`− ${esc(x.name)}${x.lost ? ' <span class="ps-pill">lost on return</span>' : ''}`, inr(x.amt), 'sub')));
     rows.push(row(`− Return load <span class="sub">(${pct(R.r * 100)} × ${inr(e.ret.total)} + ${pct(R.rto * 100)} × ${inr(e.rto.total)}) ÷ ${pct(e.kept * 100)} kept</span>`, inr(e.returnLoad), 'sub'));
     rows.push(row('<b>Profit per kept order</b>', `<b class="${cls(e.profit)}">${inr(e.profit)}</b>`, 'tot'));
     const ev = (title, x) => `<tr><td colspan="2" style="padding-top:10px"><b>${title}</b> — ${inr(x.total)}</td></tr>` +
@@ -1063,7 +1127,7 @@ const PSEngine = (function () {
       l_cm: i.l_cm || null, b_cm: i.b_cm || null, h_cm: i.h_cm || null, dead_wt_g: i.dead_wt_g || null, pack_type: i.pack_type || 'flyer',
       product_cost: i.product_cost, packing_cost: i.packing_cost, label_cost: i.label_cost, ads_cost: i.ads_cost, other_cost: i.other_cost, gst_rate: i.gst_rate,
       inputs: { target_type: i.target_type, target_value: i.target_value, return_pct: i.return_pct, rto_pct: i.rto_pct, damage_pct: i.damage_pct,
-        unsellable_pct: i.unsellable_pct, repack_cost: i.repack_cost, overrides: i.overrides }
+        unsellable_pct: i.unsellable_pct, repack_cost: i.repack_cost, overrides: i.overrides, extra_costs: i.extra_costs }
     };
   }
   function inputFromSku(s) {
@@ -1072,7 +1136,8 @@ const PSEngine = (function () {
       sku: s.sku, name: s.name, cat_map: s.cat_map || {}, l_cm: s.l_cm, b_cm: s.b_cm, h_cm: s.h_cm, dead_wt_g: s.dead_wt_g, pack_type: s.pack_type,
       product_cost: +s.product_cost, packing_cost: +s.packing_cost, label_cost: +s.label_cost, ads_cost: +s.ads_cost, other_cost: +s.other_cost, gst_rate: +s.gst_rate,
       target_type: x.target_type || 'amt', target_value: n(x.target_value, 0), return_pct: n(x.return_pct, 0), rto_pct: n(x.rto_pct, 0),
-      damage_pct: n(x.damage_pct, 0), unsellable_pct: n(x.unsellable_pct, 0), repack_cost: n(x.repack_cost, 0), overrides: x.overrides || {}
+      damage_pct: n(x.damage_pct, 0), unsellable_pct: n(x.unsellable_pct, 0), repack_cost: n(x.repack_cost, 0), overrides: x.overrides || {},
+      extra_costs: Array.isArray(x.extra_costs) ? x.extra_costs : []
     };
   }
   function platRow(skuId, p, res, input, finalPrice) {
@@ -1213,11 +1278,11 @@ const PSEngine = (function () {
   }
   function exportCsv() {
     const p = $('csvPlat').value;
-    const head = ['SKU', 'Name', 'Product cost', 'Recommended price', 'Final price', 'Profit at final', 'Margin %', 'Return %', 'RTO %', 'Payout', 'Total fees', 'Shipping'];
+    const head = ['SKU', 'Name', 'Product cost', 'Packing+label+ads+other+extra', 'Recommended price', 'Final price', 'Profit at final', 'Margin %', 'Return %', 'RTO %', 'Payout', 'Total fees', 'Shipping'];
     const lines = [head];
     SKUS.forEach(s => {
       const r = skuEval(s)[p], pr = r.pr || {};
-      lines.push([s.sku, s.name || '', E.r2(+s.product_cost), pr.recommended_price || '', r.price || '', r.ev ? E.r2(r.ev.profit) : '', r.ev ? E.r2(r.ev.margin) : '',
+      lines.push([s.sku, s.name || '', E.r2(+s.product_cost), E.r2(r.ctx.costs.extraTotal + r.ctx.costs.packing + r.ctx.costs.label + r.ctx.costs.ads + r.ctx.costs.other), pr.recommended_price || '', r.price || '', r.ev ? E.r2(r.ev.profit) : '', r.ev ? E.r2(r.ev.margin) : '',
         pr.return_pct ?? '', pr.rto_pct ?? '', r.ev ? E.r2(r.ev.payout) : '', r.ev ? E.r2(r.ev.feeBase + r.ev.feeGst) : '', r.ev ? E.r2(r.ev.shipBase + r.ev.shipGst) : '']);
     });
     const csv = lines.map(l => l.map(v => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');

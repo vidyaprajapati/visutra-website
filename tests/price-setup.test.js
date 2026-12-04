@@ -82,5 +82,12 @@ test('engine: hand-checked Flipkart price, return load and rounding', async () =
   const big = E.runPlatform('flipkart', Object.assign({}, input, { l_cm: 20, b_cm: 15, h_cm: 3, dead_wt_g: 400, product_cost: 700, ads_cost: 0, return_pct: 8, rto_pct: 4, damage_pct: 0, unsellable_pct: 0, repack_cost: 0, target_type: 'pct', target_value: 15 }), rates, settings);
   assert.equal(big.price, 1399);
   assert.ok(big.alerts.some(x => /crosses the ₹1,000 fee slab — ₹999/.test(x.text)));
+  // extra cost lines: all add to cost; only "lost on return" ones are lost again on a return / RTO
+  const withX = Object.assign({}, input, { extra_costs: [{ name: 'Transport', amt: 5, lost: false }, { name: 'Poly bag', amt: 3, lost: true }, { name: '', amt: 0 }] });
+  const rx = E.runPlatform('flipkart', withX, rates, settings);
+  const drop = E.evaluate(r.ctx, 379).profit - E.evaluate(rx.ctx, 379).profit;
+  assert.equal(E.r2(drop), E.r2(8 + (0.10 * 3 + 0.05 * 3) / 0.85), '₹8 per order + poly bag lost on 10% returns & 5% RTO');
+  assert.ok(rx.ev.ret.lines.some(l => l.label === 'Poly bag lost') && !rx.ev.ret.lines.some(l => /Transport/.test(l.label)));
+  assert.equal(rx.price, 389);
   assert.equal(E.runPlatform('meesho', Object.assign({}, input, { return_pct: 70, rto_pct: 30 }), rates, settings).error, 'Return % + RTO % (+ buffer) must be below 100%.');
 });
