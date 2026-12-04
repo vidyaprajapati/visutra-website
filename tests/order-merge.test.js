@@ -159,12 +159,12 @@ test('free-tools strip sits at the top of the buyer and seller pages and points 
     assert.ok(bar, pgName + ': tools bar present');
     assert.equal(bar.previousElementSibling.className.includes('topbar'), true, pgName + ': directly under the top bar');
     const hrefs = [...bar.querySelectorAll('a')].map(a => a.getAttribute('href'));
-    assert.equal(hrefs.length, 4);
+    assert.equal(hrefs.length, 5);
     for (const h of hrefs) {
-      const target = path.resolve(path.dirname(path.join(__dirname, '..', pgName)), h);
+      const target = path.resolve(path.dirname(path.join(__dirname, '..', pgName)), h.split('?')[0]);
       assert.ok(fs.existsSync(target), pgName + ': ' + h + ' exists');
     }
-    assert.match(bar.textContent, /Label Studio.*Label Cropper.*GST Return Tool.*All free tools/);
+    assert.match(bar.textContent, /Label Studio.*Label Cropper.*GST Return Tool.*Price Setup.*All free tools/);
   }
 });
 

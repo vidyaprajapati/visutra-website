@@ -1,0 +1,86 @@
+// Marketplace Price Setup: SQL (tables, RLS, seed) + the price engine inside billing/price-setup.html
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const { Pool } = require('pg');
+const pool = new Pool({ database: process.env.PGDATABASE_TEST || 'visutra_test', max: 5 });
+
+const A = { uid: '0000000a-0000-0000-0000-00000000000a', email: 'ps-a@example.com' };
+const B = { uid: '0000000b-0000-0000-0000-00000000000b', email: 'ps-b@example.com' };
+const ADMIN = { uid: '0000000c-0000-0000-0000-00000000000c', email: 'ps-admin@example.com' };
+
+async function as(who, sql, params) {
+  const c = await pool.connect();
+  try {
+    await c.query('begin');
+    await c.query('set local role authenticated');
+    await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify({ sub: who.uid, email: who.email, role: 'authenticated' })]);
+    const r = await c.query(sql, params);
+    await c.query('commit');
+    return r.rows;
+  } catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
+}
+function loadEngine() {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'billing', 'price-setup.html'), 'utf8');
+  const start = html.indexOf('const PSEngine = (function');
+  const end = html.indexOf('})();', start) + 5;
+  const ctx = {}; vm.createContext(ctx);
+  vm.runInContext(html.slice(start, end) + ';this.PSEngine = PSEngine;', ctx);
+  return ctx.PSEngine;
+}
+
+test.before(async () => {
+  await pool.query(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'price-setup.sql'), 'utf8'));
+  await pool.query(fs.readFileSync(path.join(__dirname, '..', 'supabase', 'price-setup.sql'), 'utf8')); // re-runnable
+  for (const u of [A, B, ADMIN]) await pool.query('insert into auth.users(id,email) values($1,$2) on conflict do nothing', [u.uid, u.email]);
+  await pool.query("update public.account_approvals set status='APPROVED' where uid = any($1::uuid[])", [[A.uid, B.uid, ADMIN.uid]]);
+  await pool.query('insert into public.store_admins(email) values($1) on conflict do nothing', [ADMIN.email]);
+});
+test.after(() => pool.end());
+
+test('seed data loads once, every row has a source, and re-running does not duplicate', async () => {
+  const r = await pool.query(`select (select count(*) from fee_rules where user_id is null) f, (select count(*) from ship_rates where user_id is null) s,
+    (select count(*) from return_rules where user_id is null) r, (select count(*) from platform_settings where user_id is null) p,
+    (select count(*) from fee_rules where source is null) + (select count(*) from ship_rates where source is null) + (select count(*) from return_rules where source is null) nosrc`);
+  assert.deepEqual(r.rows[0], { f: '53', s: '41', r: '51', p: '4', nosrc: '0' });
+});
+
+test('RLS: everyone reads defaults; only admins change them; SKUs are private', async () => {
+  assert.equal((await as(A, 'select count(*)::int n from fee_rules'))[0].n >= 53, true);
+  await assert.rejects(as(A, "insert into fee_rules(user_id,platform,fee_type,pct) values (null,'amazon','referral',9)"), /row-level security/);
+  assert.equal((await as(A, "update fee_rules set pct = 1 where user_id is null returning id")).length, 0);
+  await as(A, "insert into fee_rules(user_id,platform,fee_type,pct) values ($1,'amazon','referral',9)", [A.uid]);
+  assert.equal((await as(B, 'select count(*)::int n from fee_rules where user_id is not null'))[0].n, 0, 'B cannot see A overrides');
+  const [sku] = await as(A, "insert into sku_master(side,sku,product_cost) values ('seller','PS-TEST-1',120) returning id");
+  assert.equal((await as(B, 'select count(*)::int n from sku_master'))[0].n, 0);
+  await assert.rejects(as(B, "insert into sku_platform(user_id,sku_id,platform) values ($1,$2,'amazon')", [B.uid, sku.id]), /does not belong/);
+  const upd = await as(ADMIN, "update fee_rules set note = note where user_id is null and fee_type = 'closing' returning id");
+  assert.ok(upd.length > 0, 'admin edits global defaults');
+  await as(ADMIN, "insert into platform_settings(user_id,platform,rounding) values ($1,'common','x99') on conflict (user_id, platform) do update set rounding = excluded.rounding", [ADMIN.uid]);
+});
+
+test('engine: hand-checked Flipkart price, return load and rounding', async () => {
+  const E = loadEngine();
+  const raw = { fee: (await pool.query('select * from fee_rules where user_id is null')).rows, ship: (await pool.query('select * from ship_rates where user_id is null')).rows,
+    ret: (await pool.query('select * from return_rules where user_id is null')).rows, set: (await pool.query('select * from platform_settings where user_id is null')).rows };
+  const num = rows => rows.map(r => { const o = {}; for (const k in r) o[k] = (typeof r[k] === 'string' && /^-?\d+(\.\d+)?$/.test(r[k])) ? +r[k] : r[k]; return o; });
+  const rates = { fee: E.mergeRows('fee_rules', num(raw.fee)), ship: E.mergeRows('ship_rates', num(raw.ship)), ret: E.mergeRows('return_rules', num(raw.ret)) };
+  const settings = E.mergeSettings(num(raw.set));
+  const input = { l_cm: 30, b_cm: 25, h_cm: 4, dead_wt_g: 450, product_cost: 120, packing_cost: 10, label_cost: 2, ads_cost: 10, other_cost: 0, gst_rate: 5,
+    target_type: 'amt', target_value: 60, return_pct: 10, rto_pct: 5, damage_pct: 2, unsellable_pct: 2, repack_cost: 5, cat_map: { flipkart: 'home_kitchen_furniture', amazon_refund: 'general' } };
+  const r = E.runPlatform('flipkart', input, rates, settings);
+  assert.equal(r.wt.charge, 600, 'volumetric 30×25×4/5000 = 600 g beats 450 g dead');
+  assert.equal(r.price, 379, 'exact 375.29 rounded up to ₹x9');
+  // fixed ₹10 + collection 50/50 (2% / 2.5%) = 18.53; ship 85; +18% GST
+  assert.equal(E.r2(r.ev.feeBase), 18.53);
+  assert.equal(E.r2(r.ev.returnLoad), 33.35, '(10%×222.40 + 5%×122.10) ÷ 85%');
+  assert.ok(r.ev.profit >= 60);
+  const a = E.runPlatform('amazon', input, rates, settings);
+  assert.ok(a.ev.ret.lines.some(l => /refund fee/.test(l.label) && E.r2(l.cost) === 53.1), 'Amazon standard refund fee ₹45 + 18% GST');
+  assert.ok(a.warnings.some(w => /forward shipping rate for 600 g/.test(w)), 'missing rate is flagged, not hidden');
+  // commission slab at ₹1,000 pushes the price up and raises a slab alert
+  const big = E.runPlatform('flipkart', Object.assign({}, input, { l_cm: 20, b_cm: 15, h_cm: 3, dead_wt_g: 400, product_cost: 700, ads_cost: 0, return_pct: 8, rto_pct: 4, damage_pct: 0, unsellable_pct: 0, repack_cost: 0, target_type: 'pct', target_value: 15 }), rates, settings);
+  assert.equal(big.price, 1399);
+  assert.ok(big.alerts.some(x => /crosses the ₹1,000 fee slab — ₹999/.test(x.text)));
+  assert.equal(E.runPlatform('meesho', Object.assign({}, input, { return_pct: 70, rto_pct: 30 }), rates, settings).error, 'Return % + RTO % (+ buffer) must be below 100%.');
+});

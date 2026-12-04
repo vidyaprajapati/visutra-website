@@ -177,7 +177,8 @@ const VT_BUYER_NAV = [
   { view: 'payment-entry', href: 'buyer/payment-entry.html', label: 'Payment Entry' },
   { view: 'buyer-stock', href: 'buyer/stock.html', label: 'Stock' },
   { view: 'expenses', href: 'expenses.html?side=buyer', label: 'Business Expenses' },
-  { view: 'buyer-gstr1', href: 'buyer/purchases-gstr.html', label: 'GST &amp; ITC' }
+  { view: 'buyer-gstr1', href: 'buyer/purchases-gstr.html', label: 'GST &amp; ITC' },
+  { view: 'price-setup', href: 'price-setup.html?side=buyer', label: 'Marketplace Price Setup' }
 ];
 // Renders the persistent left sidebar for a buyer page — the same always-
 // visible-on-the-left treatment the Seller side's app.html sidebar uses,
@@ -524,7 +525,8 @@ function mountSiteDrawer(mount, base, siteRoot) {
 const VT_FREE_TOOLS = [
   { href: 'tools/label-studio.html', icon: '🏷️', label: 'Label Studio' },
   { href: 'tools/label-cropper.html', icon: '✂️', label: 'Label Cropper' },
-  { href: 'tools/gst-seller.html', icon: '🧾', label: 'GST Return Tool' }
+  { href: 'tools/gst-seller.html', icon: '🧾', label: 'GST Return Tool' },
+  { href: 'billing/price-setup.html', icon: '💰', label: 'Price Setup' }
 ];
 function vtMountToolsBar(mount, siteRoot) {
   if (document.getElementById('vtToolsBar')) return;
@@ -536,7 +538,7 @@ function vtMountToolsBar(mount, siteRoot) {
   bar.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 24px;background:#FFF4DF;border-bottom:1px solid #E9D9B4;font-family:system-ui,sans-serif;font-size:12.5px;color:#4A3F2E';
   const pill = 'display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border:1px solid #E0C98F;border-radius:999px;background:#fff;color:#1F1B16;text-decoration:none;font-weight:600;white-space:nowrap';
   bar.innerHTML = '<b style="margin-right:2px">🧰 Free tools</b>' +
-    VT_FREE_TOOLS.map(function (t) { return '<a href="' + siteRoot + t.href + '" style="' + pill + '">' + t.icon + ' ' + t.label + '</a>'; }).join('') +
+    VT_FREE_TOOLS.map(function (t) { var side = (t.href.indexOf('price-setup') >= 0 && /\/buyer\//.test(location.pathname)) ? '?side=buyer' : ''; return '<a href="' + siteRoot + t.href + side + '" style="' + pill + '">' + t.icon + ' ' + t.label + '</a>'; }).join('') +
     '<a href="' + siteRoot + 'tools/tools-home.html" style="color:#9E3608;text-decoration:none;font-weight:600;margin-left:4px">All free tools →</a>';
   topbar.insertAdjacentElement('afterend', bar);
 }

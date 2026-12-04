@@ -1,0 +1,1447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marketplace Price Setup | VISUTRA</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="../favicon.svg">
+<link href="https://fonts.bunny.net/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/billing.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#FF5A00">
+<link rel="apple-touch-icon" href="/assets/app-icons/apple-touch-icon.png">
+<script src="/pwa.js" defer></script>
+<style>
+/* ---------- Price Setup page (on top of billing.css) ---------- */
+.ps-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+.ps-tabs button{font-family:var(--mono);font-size:12.5px;padding:9px 16px;border-radius:999px;border:1.5px solid var(--thread);background:#fff;cursor:pointer;color:var(--ink)}
+.ps-tabs button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.ps-side{display:inline-flex;border:1.5px solid var(--thread);border-radius:999px;overflow:hidden;font-family:var(--mono);font-size:12px}
+.ps-side a{padding:6px 12px;text-decoration:none;color:var(--ink)}
+.ps-side a.on{background:var(--paprika);color:#fff}
+.ps-status{font-size:12.5px;color:var(--muted);margin:-4px 0 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.ps-pill{display:inline-block;font-family:var(--mono);font-size:10.5px;letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:var(--head-bg);border:1px solid var(--thread);color:var(--muted);vertical-align:middle}
+.ps-pill.verify{background:var(--warn-bg);border-color:#F2C46B;color:var(--warn)}
+.ps-pill.mine{background:#E8EEFB;border-color:#B8C7EC;color:#2E4374}
+.ps-pill.admin{background:var(--bad-bg);border-color:#F3B4B4;color:var(--bad)}
+.ps-form h3{font-family:var(--display);font-size:15px;margin:18px 0 8px;color:var(--ink)}
+.ps-form h3:first-child{margin-top:0}
+.ps-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 14px}
+.ps-grid .wide{grid-column:span 2}
+.ps-grid .field{margin:0}
+.ps-grid label{font-size:12px}
+.ps-inline{display:flex;gap:6px;align-items:center}
+.ps-inline select{width:auto}
+.ps-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px;position:sticky;bottom:0;background:linear-gradient(transparent,var(--canvas) 30%);padding:12px 0 4px}
+details.ps-ov{margin-top:14px;border:1px solid var(--thread);border-radius:var(--radius-sm);padding:10px 14px;background:var(--head-bg)}
+details.ps-ov summary{cursor:pointer;font-weight:600;font-size:13.5px}
+.ps-ov table input,.ps-ov table select{width:100%;min-width:70px}
+.ps-weight{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.ps-weight div{background:var(--head-bg);border:1px solid var(--thread);border-radius:var(--radius-sm);padding:10px 12px;font-size:12.5px}
+.ps-weight b{display:block;font-family:var(--display);font-size:14px;margin-bottom:3px}
+.ps-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ps-card{background:#fff;border:1.5px solid var(--thread);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px;min-width:0}
+.ps-card.best{border-color:#5BB37F;box-shadow:0 0 0 3px #E7F6EC,var(--shadow)}
+.ps-card h4{margin:0;font-family:var(--display);font-size:17px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ps-card .tag{font-family:var(--mono);font-size:10px;padding:2px 7px;border-radius:999px;letter-spacing:.04em}
+.tag.best{background:var(--ok-bg);color:var(--ok)}
+.tag.cheap{background:#E8EEFB;color:#2E4374}
+.ps-price{font-family:var(--display);font-size:34px;font-weight:700;line-height:1;color:var(--ink)}
+.ps-price small{display:block;font-family:var(--body);font-size:12px;font-weight:400;color:var(--muted);margin-top:6px;line-height:1.4}
+.ps-kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13px}
+.ps-kv span:nth-child(odd){color:var(--muted)}
+.ps-kv span:nth-child(even){text-align:right;font-family:var(--mono);font-size:12.5px}
+.pos{color:var(--ok)} .neg{color:var(--bad)}
+.ps-alerts{display:flex;flex-direction:column;gap:6px}
+.ps-alert{font-size:12.3px;padding:7px 10px;border-radius:8px;line-height:1.35}
+.ps-alert.info{background:#EEF3FC;color:#2E4374}
+.ps-alert.warn{background:var(--warn-bg);color:var(--warn)}
+.ps-alert.bad{background:var(--bad-bg);color:var(--bad);font-weight:600}
+.ps-alert.miss{background:#FFF4E5;color:#7A3E00}
+.ps-card details summary{cursor:pointer;font-size:13px;font-weight:600;color:var(--indigo)}
+.ps-bd{width:100%;font-size:12.3px;border-collapse:collapse;margin-top:6px}
+.ps-bd td{padding:4px 2px;border-bottom:1px dashed var(--thread)}
+.ps-bd td:last-child{text-align:right;font-family:var(--mono)}
+.ps-bd tr.sub td{color:var(--muted);padding-left:14px}
+.ps-bd tr.tot td{font-weight:700;border-bottom:0;border-top:1.5px solid var(--ink)}
+.ps-sens{width:100%;font-size:12px;border-collapse:collapse}
+.ps-sens th,.ps-sens td{padding:3px 4px;text-align:center;border:1px solid var(--thread)}
+.ps-sens th{background:var(--head-bg);font-weight:600}
+.ps-same{margin-top:14px}
+.ps-same table{width:100%}
+.ps-empty{padding:30px;text-align:center;color:var(--muted);font-size:14px}
+.ps-grid-tbl{overflow-x:auto;max-height:70vh;overflow-y:auto;border:1px solid var(--thread);border-radius:var(--radius-sm)}
+.ps-grid-tbl table{border-collapse:collapse;width:100%;font-size:12.5px}
+.ps-grid-tbl th{position:sticky;top:0;background:var(--head-bg);z-index:1;font-size:11.5px;text-align:left;padding:7px 6px;white-space:nowrap}
+.ps-grid-tbl td{padding:3px 4px;border-top:1px solid var(--thread);vertical-align:middle}
+.ps-grid-tbl input,.ps-grid-tbl select{padding:5px 6px;font-size:12.5px;min-width:64px;width:100%;border-radius:6px}
+.ps-grid-tbl input[type=checkbox]{min-width:0;width:auto}
+.ps-grid-tbl td.n input{min-width:74px;text-align:right}
+.ps-grid-tbl td.t input{min-width:150px}
+.ps-toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.ps-toolbar input,.ps-toolbar select{width:auto}
+.ps-skus td.price input{width:86px;text-align:right}
+.ps-skus .pp{font-family:var(--mono);font-size:11.5px;display:block}
+.ps-toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:12px;font-size:13.5px;z-index:999;box-shadow:var(--shadow-lg);max-width:92vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.ps-toast.show{opacity:1}
+.ps-toast.err{background:var(--bad)}
+.ps-set-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.ps-set-grid .card{margin:0}
+.ps-loading{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:14px;padding:30px;justify-content:center}
+.ps-loading::before{content:"";width:18px;height:18px;border:2.5px solid var(--thread);border-top-color:var(--paprika);border-radius:50%;animation:ps-spin .8s linear infinite}
+@keyframes ps-spin{to{transform:rotate(360deg)}}
+.field label.chk,label.chk{display:flex;gap:8px;align-items:center;text-transform:none;font-family:var(--body);font-size:13px;letter-spacing:0;color:var(--ink);cursor:pointer}
+label.chk input{width:auto;margin:0}
+.ps-toolbar input:not([type=checkbox]),.ps-toolbar select,.ps-grid-tbl input:not([type=checkbox]),.ps-grid-tbl select,.ps-ov input,.ps-ov select,.ps-inline select{padding:7px 10px;border:1.5px solid var(--thread);border-radius:8px;font-family:var(--body);font-size:13px;background:#fff;color:var(--ink)}
+.ps-inline select{padding:10px 8px;font-size:13.5px;max-width:52%}
+.shell.ps-full{display:block;max-width:none;margin:0}
+@media(max-width:1100px){.ps-cards{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.ps-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ps-set-grid{grid-template-columns:1fr}}
+@media(max-width:700px){.ps-cards{grid-template-columns:1fr}.ps-weight{grid-template-columns:1fr}.ps-price{font-size:30px}}
+@media(max-width:520px){.topbar .brand b{display:none}.ps-side a{padding:6px 9px}}
+@media(max-width:420px){.ps-grid{grid-template-columns:1fr}.ps-grid .wide{grid-column:span 1}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="VISUTRA"><b>Price Setup</b></a>
+  <div class="topbar-right">
+    <div class="ps-side" id="sideSwitch"></div>
+    <a class="btn small" id="backBtn" href="app.html">Billing</a>
+    <div id="userMenuMount"></div>
+  </div>
+</div>
+
+<div class="shell" id="shell">
+  <div class="sidebar" id="buyerSidebarMount"></div>
+  <div class="main">
+
+  <div class="ps-tabs" id="tabs">
+    <button data-tab="calc" class="active">Calculator</button>
+    <button data-tab="skus">SKU List</button>
+    <button data-tab="rates">Rate Cards</button>
+    <button data-tab="settings">Settings</button>
+  </div>
+  <div class="ps-status" id="status"><span class="ps-loading" style="padding:0">Loading rate cards…</span></div>
+
+  <!-- ===================== CALCULATOR ===================== -->
+  <section id="tab-calc">
+    <div class="card ps-form">
+      <h2 style="margin-bottom:4px">Marketplace price setup</h2>
+      <p class="sub">Enter one product once — <b>Calculate</b> shows the return-protected selling price for Amazon, Flipkart and Meesho side by side. Results update live as you change anything.</p>
+
+      <h3>Product</h3>
+      <div class="ps-grid">
+        <div class="field"><label for="fSku">SKU *</label><input id="fSku" list="skuList" placeholder="e.g. WMC-TL-7KG" autocomplete="off"><datalist id="skuList"></datalist></div>
+        <div class="field wide"><label for="fName">Product name</label><input id="fName" placeholder="Top load washing machine cover"></div>
+        <div class="field"><label for="fGst">Product GST %</label><input id="fGst" type="number" min="0" max="28" step="0.5" value="5"></div>
+        <div class="field"><label for="fCatAmz">Amazon referral category</label><select id="fCatAmz"></select></div>
+        <div class="field"><label for="fCatRefund">Amazon refund group</label><select id="fCatRefund"></select></div>
+        <div class="field"><label for="fCatFk">Flipkart category</label><select id="fCatFk"></select></div>
+        <div class="field"><label for="fCatMs">Meesho category</label><select id="fCatMs"></select></div>
+      </div>
+
+      <h3>Size &amp; weight (packed)</h3>
+      <div class="ps-grid">
+        <div class="field"><label for="fL">Length (cm)</label><input id="fL" type="number" min="0" step="0.1"></div>
+        <div class="field"><label for="fB">Breadth (cm)</label><input id="fB" type="number" min="0" step="0.1"></div>
+        <div class="field"><label for="fH">Height (cm)</label><input id="fH" type="number" min="0" step="0.1"></div>
+        <div class="field"><label for="fWt">Dead weight (g, incl. packing)</label><input id="fWt" type="number" min="0" step="1"></div>
+        <div class="field"><label for="fPack">Packing type</label><select id="fPack"><option value="flyer">Flyer</option><option value="box">Box</option></select></div>
+      </div>
+
+      <h3>My costs per order (₹)</h3>
+      <div class="ps-grid">
+        <div class="field wide"><label for="fCost">Product / purchase price <span class="sub" style="font-size:11px">(ex-GST if you claim ITC)</span></label>
+          <div class="ps-inline"><input id="fCost" type="number" min="0" step="0.01"><select id="fCostPick" title="Load from my Purchase master"><option value="">Load from purchases…</option></select></div></div>
+        <div class="field"><label for="fPacking">Packing</label><input id="fPacking" type="number" min="0" step="0.01" value="0"></div>
+        <div class="field"><label for="fLabel">Label</label><input id="fLabel" type="number" min="0" step="0.01" value="0"></div>
+        <div class="field"><label for="fAds">Ads per order</label><input id="fAds" type="number" min="0" step="0.01" value="0"></div>
+        <div class="field"><label for="fOther">Other</label><input id="fOther" type="number" min="0" step="0.01" value="0"></div>
+      </div>
+
+      <h3>Profit target &amp; returns</h3>
+      <div class="ps-grid">
+        <div class="field"><label for="fTVal">Target profit</label>
+          <div class="ps-inline"><input id="fTVal" type="number" min="0" step="0.01" value="50"><select id="fTType"><option value="amt">₹ / order</option><option value="pct">% margin</option></select></div></div>
+        <div class="field"><label for="fRet">Customer return %</label><input id="fRet" type="number" min="0" max="95" step="0.5" value="10"></div>
+        <div class="field"><label for="fRto">RTO %</label><input id="fRto" type="number" min="0" max="95" step="0.5" value="5"></div>
+        <div class="field"><label for="fRepack">Repack cost per return (₹)</label><input id="fRepack" type="number" min="0" step="0.01" value="0"></div>
+        <div class="field"><label for="fDmg">Damaged on return %</label><input id="fDmg" type="number" min="0" max="100" step="0.5" value="0"></div>
+        <div class="field"><label for="fUns">Unsellable on return %</label><input id="fUns" type="number" min="0" max="100" step="0.5" value="0"></div>
+      </div>
+
+      <details class="ps-ov" id="ovBox">
+        <summary>Per-platform overrides <span class="sub">(blank = same as above / Settings)</span></summary>
+        <div class="vt-table-wrap" style="margin-top:10px"><table id="ovTable"></table></div>
+      </details>
+
+      <div class="ps-actions">
+        <button class="btn primary" id="calcBtn" type="button">Calculate</button>
+        <button class="btn" id="saveBtn" type="button">Save SKU</button>
+        <button class="btn" id="resetBtn" type="button">New / clear</button>
+        <span class="sub" id="calcNote"></span>
+      </div>
+    </div>
+
+    <div id="results"></div>
+  </section>
+
+  <!-- ===================== SKU LIST ===================== -->
+  <section id="tab-skus" class="hidden">
+    <div class="card">
+      <h2>Saved SKUs <span class="sub" id="skuCount"></span></h2>
+      <p class="sub">Edit product price, target or your final selling price right here — profit updates instantly. <b>Bulk recalc</b> works out the recommended price for every SKU on all 3 platforms with today's rate cards.</p>
+      <div class="ps-toolbar">
+        <input id="skuSearch" type="search" placeholder="Search SKU / name">
+        <label class="chk" style="font-size:13px"><input type="checkbox" id="skuLossOnly"> Loss-making / below minimum only</label>
+        <button class="btn small primary" id="bulkBtn" type="button">Bulk recalc all</button>
+        <select id="csvPlat"><option value="amazon">Amazon</option><option value="flipkart">Flipkart</option><option value="meesho">Meesho</option></select>
+        <button class="btn small" id="csvBtn" type="button">Export CSV</button>
+      </div>
+      <div class="ps-grid-tbl"><table class="ps-skus" id="skuTable"></table></div>
+    </div>
+  </section>
+
+  <!-- ===================== RATE CARDS ===================== -->
+  <section id="tab-rates" class="hidden">
+    <div class="card">
+      <h2>Rate cards</h2>
+      <p class="sub">Every fee, shipping rate and return rule the calculator uses. <span class="ps-pill">default</span> rows are VISUTRA's defaults; editing one makes <span class="ps-pill mine">mine</span> — your own copy that wins over the default. Delete yours to go back to the default. <span class="ps-pill verify">verify</span> = not yet confirmed against the marketplace — check it in Seller Central / Seller Hub / Supplier Panel and tick <b>✓</b>.</p>
+      <div class="ps-toolbar">
+        <select id="rtTable"><option value="fee">Fees (delivered order)</option><option value="ship">Shipping rates</option><option value="ret">Return &amp; RTO rules</option></select>
+        <select id="rtPlat"><option value="">All platforms</option><option value="amazon">Amazon</option><option value="flipkart">Flipkart</option><option value="meesho">Meesho</option></select>
+        <input id="rtSearch" type="search" placeholder="Filter…">
+        <label class="chk" style="font-size:13px"><input type="checkbox" id="rtUnverified"> Unverified only</label>
+        <button class="btn small primary" id="rtAdd" type="button">+ Add row</button>
+        <button class="btn small" id="rtExport" type="button">Export JSON</button>
+        <label class="btn small" style="cursor:pointer">Import JSON<input type="file" id="rtImport" accept=".json,application/json" hidden></label>
+        <label class="chk hidden" id="adminWrap" style="font-size:13px"><input type="checkbox" id="adminMode"> <span class="ps-pill admin">ADMIN</span> edit global defaults (all users)</label>
+      </div>
+      <div class="ps-grid-tbl"><table id="rtTableEl"></table></div>
+      <p class="sub" style="margin-top:8px">Blank price/weight "to" = no upper limit. Blank category/channel/tier = applies to all. Amounts are ₹ excl. GST unless "GST incl." is ticked.</p>
+    </div>
+  </section>
+
+  <!-- ===================== SETTINGS ===================== -->
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <h2>Settings <span class="sub" id="setScope"></span></h2>
+      <p class="sub">Your own settings override VISUTRA's defaults. They apply to every calculation on both the Seller and Buyer side.</p>
+      <div id="settingsForm"></div>
+      <div class="ps-actions"><button class="btn primary" id="setSave" type="button">Save settings</button><button class="btn" id="setReset" type="button">Reset to defaults</button></div>
+    </div>
+  </section>
+
+  </div>
+</div>
+
+<div class="ps-toast" id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/vt-firebase-compat.js"></script>
+<script src="assets/firebase-config.js"></script>
+<script src="assets/user-menu.js"></script>
+<script>
+/* =====================================================================
+   PRICE ENGINE — pure functions, no DOM, no network.
+   Everything (fees, shipping, returns) comes from the rate tables passed in.
+   ===================================================================== */
+const PSEngine = (function () {
+  'use strict';
+  const PLATFORMS = ['amazon', 'flipkart', 'meesho'];
+  const LABEL = { amazon: 'Amazon', flipkart: 'Flipkart', meesho: 'Meesho' };
+  const FEE_GST = 18;                     // GST on marketplace fees & shipping
+  const TCS_PCT = 0.5, TDS_PCT = 0.1;     // cash blocked, not a cost
+  const ZONES = ['local', 'regional', 'national'];
+  const MAX_PRICE = 1000000;
+
+  const num = (v, d = 0) => { const n = parseFloat(v); return Number.isFinite(n) ? n : d; };
+  const has = v => v !== null && v !== undefined && v !== '';
+  const r2 = x => Math.round((x + Number.EPSILON) * 100) / 100;
+  const up2 = x => Math.ceil(x * 100 - 1e-7) / 100;
+
+  /* ---------- rule matching ----------
+     A row matches when each dimension is either blank on the row (applies to
+     all) or equal to what we ask for. Among matching rows that cover the value
+     (price or weight), the most specific row wins, then the tightest band. */
+  function dimScore(row, crit) {
+    let score = 0;
+    for (const k in crit) {
+      const want = crit[k], have = row[k];
+      if (!has(have)) continue;
+      if (k === 'zone' && have === 'all') continue;
+      if (String(have) !== String(want)) return -1;
+      score++;
+    }
+    return score;
+  }
+  function covers(row, val, fromK, toK) {
+    if (val === null || val === undefined) return true;
+    if (has(row[toK]) && val > num(row[toK]) + 1e-9) return false;
+    if (has(row[fromK]) && val < num(row[fromK]) - 1 + 1e-9 && num(row[fromK]) > 0) return false;
+    return true;
+  }
+  function pick(rows, crit, ranges) {
+    let best = null, bestKey = null;
+    for (const row of rows) {
+      const s = dimScore(row, crit);
+      if (s < 0) continue;
+      let ok = true; const key = [-s];
+      for (const [val, fromK, toK] of ranges) {
+        if (!covers(row, val, fromK, toK)) { ok = false; break; }
+        key.push(has(row[toK]) ? num(row[toK]) : Infinity);
+      }
+      if (!ok) continue;
+      if (!best || cmpKey(key, bestKey) < 0) { best = row; bestKey = key; }
+    }
+    return best;
+  }
+  const cmpKey = (a, b) => { for (let i = 0; i < a.length; i++) { if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; } return 0; };
+
+  /* ---------- merge global defaults with the user's own overrides ---------- */
+  const KEYS = {
+    fee_rules: ['platform', 'fee_type', 'category', 'channel', 'tier', 'payment_mode', 'price_from', 'price_to'],
+    ship_rates: ['platform', 'direction', 'channel', 'tier', 'zone', 'wt_from_g', 'wt_to_g', 'price_from', 'price_to'],
+    return_rules: ['platform', 'rule_type', 'category', 'tier', 'applies_to', 'price_from', 'price_to']
+  };
+  function rowKey(table, r) { return KEYS[table].map(k => has(r[k]) ? String(typeof r[k] === 'number' ? r[k] : r[k]).replace(/\.0+$/, '') : '∅').join('|'); }
+  function mergeRows(table, rows) {
+    const map = new Map();
+    rows.filter(r => !r.user_id).forEach(r => map.set(rowKey(table, r), Object.assign({}, r, { _scope: 'global' })));
+    rows.filter(r => r.user_id).forEach(r => {
+      const k = rowKey(table, r), g = map.get(k);
+      map.set(k, Object.assign({}, r, { _scope: 'mine', _overrides: g ? g.id : null }));
+    });
+    return Array.from(map.values());
+  }
+  function mergeSettings(rows) {
+    const out = {};
+    ['common'].concat(PLATFORMS).forEach(p => {
+      const g = rows.find(r => r.platform === p && !r.user_id) || {};
+      const u = rows.find(r => r.platform === p && r.user_id) || {};
+      const m = {};
+      new Set(Object.keys(g).concat(Object.keys(u))).forEach(k => { m[k] = has(u[k]) ? u[k] : g[k]; });
+      out[p] = m;
+    });
+    return out;
+  }
+
+  /* ---------- chargeable weight ---------- */
+  function weightInfo(p, input, cfg, rates) {
+    const dead = Math.max(0, num(input.dead_wt_g));
+    const divisor = num(cfg.divisor, 5000) || 5000;
+    const vol = num(input.l_cm) * num(input.b_cm) * num(input.h_cm) / divisor * 1000; // grams
+    let charge = Math.max(dead, vol);
+    let capped = false;
+    if (cfg.weight_cap && dead > 0 && charge > 1.5 * dead) { charge = 1.5 * dead; capped = true; }
+    charge = Math.ceil(charge - 1e-9);
+    // slab boundaries from this platform's forward rate table
+    const ends = Array.from(new Set(rates.ship.filter(r => r.platform === p && r.direction === 'forward' && has(r.wt_to_g))
+      .map(r => num(r.wt_to_g)))).sort((a, b) => a - b);
+    const slabTo = ends.find(e => charge <= e);
+    const prevEnds = ends.filter(e => e < charge);
+    const slabFrom = prevEnds.length ? prevEnds[prevEnds.length - 1] : 0;
+    return {
+      dead, vol: r2(vol), divisor, charge, capped,
+      slabFrom, slabTo: slabTo === undefined ? null : slabTo,
+      left: slabTo === undefined ? null : slabTo - charge,
+      intoSlab: charge - slabFrom,
+      prevSlabTo: prevEnds.length ? prevEnds[prevEnds.length - 1] : null
+    };
+  }
+
+  /* ---------- context: everything for one platform that doesn't depend on price ---------- */
+  function buildContext(p, input, rates, settings, ov) {
+    const common = settings.common || {}, ps = settings[p] || {};
+    ov = ov || {};
+    const cfg = {
+      channel: ov.channel || ps.channel || (p === 'amazon' ? 'easy_ship' : 'standard'),
+      tier: ov.tier || ps.tier || 'silver',
+      step: ov.step || ps.step_level || 'standard',
+      divisor: num(ps.divisor, num(common.divisor, 5000)),
+      weight_cap: has(ps.weight_cap) ? !!ps.weight_cap : false,
+      itc: has(common.itc_on_fees) ? !!common.itc_on_fees : false,
+      cod: num(has(ps.cod_share) ? ps.cod_share : common.cod_share, 50) / 100,
+      zone_mode: common.zone_mode || 'national',
+      zone_mix: common.zone_mix || { local: 10, regional: 30, national: 60 },
+      rounding: common.rounding || 'x9',
+      min_margin: num(common.min_margin, 15),
+      buffer: num(common.safety_buffer_pct, 0),
+      self_ship: num(ps.self_ship_cost, 0)
+    };
+    const cat = input.cat_map || {};
+    const costs = {
+      product: num(input.product_cost), packing: num(input.packing_cost), label: num(input.label_cost),
+      ads: num(input.ads_cost), other: num(input.other_cost)
+    };
+    const retPct = num(has(ov.return_pct) ? ov.return_pct : input.return_pct);
+    const rtoPct = num(has(ov.rto_pct) ? ov.rto_pct : input.rto_pct);
+    const target = {
+      type: (has(ov.target_value) ? ov.target_type : input.target_type) || 'amt',
+      value: num(has(ov.target_value) ? ov.target_value : input.target_value)
+    };
+    const wt = weightInfo(p, input, cfg, rates);
+    const rows = {
+      fee: rates.fee.filter(r => r.platform === p),
+      ship: rates.ship.filter(r => r.platform === p),
+      ret: rates.ret.filter(r => r.platform === p)
+    };
+    return {
+      p, input, cfg, cat, costs, wt, rows,
+      gst: num(input.gst_rate, 5),
+      returns: {
+        r: (retPct + cfg.buffer) / 100, rto: rtoPct / 100,
+        rawR: retPct / 100,
+        damage: num(input.damage_pct) / 100, unsellable: num(input.unsellable_pct) / 100,
+        repack: num(input.repack_cost)
+      },
+      target
+    };
+  }
+
+  /* ---------- fee lookups ---------- */
+  function feeAmt(ctx, fee_type, crit, price, warn, label) {
+    const row = pick(ctx.rows.fee.filter(r => r.fee_type === fee_type), crit, [[price, 'price_from', 'price_to']]);
+    if (!row || (!has(row.pct) && !has(row.fixed_amt))) {
+      warn && warn.push(`No ${label || fee_type} rate${row && row.note ? ' (' + row.note + ')' : ''} — counted as ₹0. Add it in Rate Cards.`);
+      return { amt: 0, row, missing: true };
+    }
+    const amt = (has(row.pct) ? price * num(row.pct) / 100 : 0) + num(row.fixed_amt);
+    return { amt, row, pct: has(row.pct) ? num(row.pct) : null };
+  }
+
+  // Shipping for the configured zone (national, or weighted mix)
+  function shipCost(ctx, direction, price, weightG, warn) {
+    const { cfg, rows } = ctx;
+    const list = rows.ship.filter(r => r.direction === direction);
+    const crit = z => ({ channel: cfg.channel, tier: cfg.tier, zone: z });
+    const one = z => pick(list, crit(z), [[weightG, 'wt_from_g', 'wt_to_g'], [price, 'price_from', 'price_to']]);
+    const zones = cfg.zone_mode === 'mix'
+      ? ZONES.map(z => [z, num(cfg.zone_mix[z]) / 100]).filter(([, w]) => w > 0)
+      : [['national', 1]];
+    const wsum = zones.reduce((a, [, w]) => a + w, 0) || 1;
+    let amt = 0, gstIncl = false, missing = false, rowsUsed = [];
+    for (const [z, w] of zones) {
+      const row = one(z);
+      if (!row || !has(row.rate)) { missing = true; continue; }
+      amt += num(row.rate) * w / wsum; gstIncl = gstIncl || !!row.gst_included; rowsUsed.push(row);
+    }
+    if (missing && warn) warn.push(`No ${LABEL[ctx.p]} ${direction} shipping rate for ${weightG} g${cfg.zone_mode === 'mix' ? ' in every zone' : ' (national)'} — add it in Rate Cards.`);
+    return { amt, gstIncl, missing, rows: rowsUsed, none: list.length === 0 };
+  }
+
+  function retRule(ctx, rule_type, applies_to, category, price) {
+    const crit = { applies_to };
+    if (category !== undefined) crit.category = category;
+    return pick(ctx.rows.ret.filter(r => r.rule_type === rule_type && r.applies_to === applies_to), crit,
+      [[price, 'price_from', 'price_to']]);
+  }
+
+  /* ---------- delivered-order fees (Rule 2) ---------- */
+  function deliveredFees(ctx, sp, warn) {
+    const { p, cfg, cat } = ctx;
+    const items = [];
+    if (p === 'amazon') {
+      items.push(Object.assign({ key: 'referral', label: 'Referral fee' }, feeAmt(ctx, 'referral', { category: cat.amazon || '' }, sp, warn, 'Amazon referral')));
+      items.push(Object.assign({ key: 'closing', label: `Closing fee (${cfg.channel.replace('_', ' ')})` }, feeAmt(ctx, 'closing', { channel: cfg.channel }, sp, warn, 'Amazon closing')));
+      if (cfg.channel === 'fba') items.push(Object.assign({ key: 'pick_pack', label: 'FBA pick & pack' }, feeAmt(ctx, 'pick_pack', { channel: 'fba' }, sp, warn, 'FBA pick & pack')));
+    } else if (p === 'flipkart') {
+      items.push(Object.assign({ key: 'commission', label: 'Commission' }, feeAmt(ctx, 'commission', { category: cat.flipkart || 'home_kitchen_furniture' }, sp, warn, 'Flipkart commission')));
+      items.push(Object.assign({ key: 'fixed', label: `Fixed fee (${cfg.tier})` }, feeAmt(ctx, 'fixed', { tier: cfg.tier }, sp, warn, 'Flipkart fixed fee')));
+      const pre = feeAmt(ctx, 'collection', { payment_mode: 'prepaid' }, sp, warn, 'prepaid collection');
+      const cod = feeAmt(ctx, 'collection', { payment_mode: 'cod' }, sp, warn, 'COD collection');
+      items.push({ key: 'collection', label: `Collection fee (${Math.round(cfg.cod * 100)}% COD)`, amt: pre.amt * (1 - cfg.cod) + cod.amt * cfg.cod });
+      if (cfg.channel === 'fbf') items.push(Object.assign({ key: 'pick_pack', label: 'FBF pick & pack' }, feeAmt(ctx, 'pick_pack', { channel: 'fbf' }, sp, warn, 'FBF pick & pack')));
+    } else {
+      items.push(Object.assign({ key: 'commission', label: 'Commission' }, feeAmt(ctx, 'commission', { category: cat.meesho || '' }, sp, warn, 'Meesho commission')));
+      items.push(Object.assign({ key: 'collection', label: 'Collection fee' }, feeAmt(ctx, 'collection', {}, sp, warn, 'Meesho collection')));
+    }
+    return items;
+  }
+
+  function forwardShip(ctx, sp, warn) {
+    if (ctx.p === 'amazon' && ctx.cfg.channel === 'self_ship') {
+      return { amt: ctx.cfg.self_ship, gstIncl: true, platform: false, label: 'My courier (Self Ship)' };
+    }
+    const s = shipCost(ctx, 'forward', sp, ctx.wt.charge, warn);
+    return Object.assign(s, { platform: true, label: ctx.p === 'amazon' ? 'Weight handling (forward)' : 'Forward shipping' });
+  }
+
+  // GST helper: { base, gst, cost } for a platform charge
+  function withGst(ctx, amt, gstIncluded) {
+    const base = gstIncluded ? amt / (1 + FEE_GST / 100) : amt;
+    const gst = gstIncluded ? amt - base : amt * FEE_GST / 100;
+    return { base, gst, cost: ctx.cfg.itc ? base : base + gst, cash: base + gst };
+  }
+
+  /* ---------- one return / one RTO (Rule 3) ---------- */
+  function eventLoss(ctx, kind, sp, fees, fwd, warn) {
+    const lines = [];
+    const add = (label, amt, gstIncluded, isPlatform) => {
+      if (!amt) return;
+      if (isPlatform) {
+        const g = withGst(ctx, amt, gstIncluded);
+        lines.push({ label, amt: g.base, gst: g.gst, cost: g.cost });
+      } else lines.push({ label, amt, gst: 0, cost: amt });
+    };
+    // platform fees: lost share of each component
+    for (const f of fees) {
+      const rule = retRule(ctx, 'fee_lost', kind, f.key, sp);
+      const pct = rule && has(rule.pct) ? num(rule.pct) : 100;     // no rule ⇒ assume lost (safe)
+      if (pct > 0 && f.amt > 0) add(`${f.label} ${pct === 100 ? 'lost' : pct + '% lost'}`, f.amt * pct / 100, false, true);
+    }
+    // Amazon flat refund fee (customer returns)
+    if (kind === 'return') {
+      const rows = ctx.rows.ret.filter(r => r.rule_type === 'refund_fee' && r.applies_to === 'return');
+      if (rows.length) {
+        const row = pick(rows, { category: ctx.cat.amazon_refund || 'general', tier: ctx.cfg.step }, [[sp, 'price_from', 'price_to']]);
+        if (row && has(row.fixed_amt)) add(`Flat refund fee (${row.category || 'all'}, ${row.tier || 'all'})`, num(row.fixed_amt) + (has(row.pct) ? sp * num(row.pct) / 100 : 0), row.gst_included, true);
+        else if (warn) warn.push('No Amazon refund-fee row for this price / STEP level.');
+      }
+    }
+    // forward shipping
+    const fl = retRule(ctx, 'forward_lost', kind, undefined, sp);
+    const flPct = fl && has(fl.pct) ? num(fl.pct) : 100;
+    if (flPct > 0 && fwd.amt > 0) {
+      if (fwd.platform) add(`${fwd.label} lost`, fwd.amt * flPct / 100, fwd.gstIncl, true);
+      else add('My courier cost lost', fwd.amt * flPct / 100, true, false);
+    }
+    // reverse shipping (customer return)
+    const rs = retRule(ctx, 'reverse_ship', kind, undefined, sp);
+    if (rs && num(rs.pct) > 0) {
+      const s = shipCost(ctx, 'reverse', sp, ctx.wt.charge, warn);
+      if (s.amt > 0) add('Reverse shipping', s.amt * num(rs.pct) / 100, s.gstIncl || !!rs.gst_included, true);
+    }
+    // fixed extra per RTO
+    const rx = retRule(ctx, 'rto_ship', kind, undefined, sp);
+    if (rx && num(rx.fixed_amt) > 0) add('RTO shipping charge', num(rx.fixed_amt), !!rx.gst_included, true);
+    // my own losses
+    const c = ctx.costs, R = ctx.returns;
+    add('Packing & label lost', c.packing + c.label, false, false);
+    add('Repack cost', R.repack, false, false);
+    add(`Damage ${r2(R.damage * 100)}% × product`, R.damage * c.product, false, false);
+    add(`Unsellable ${r2(R.unsellable * 100)}% × product`, R.unsellable * c.product, false, false);
+    return { lines, total: lines.reduce((a, l) => a + l.cost, 0) };
+  }
+
+  /* ---------- full evaluation at one selling price ---------- */
+  function evaluate(ctx, sp, opts) {
+    opts = opts || {};
+    const warn = opts.warn || null;
+    const R = Object.assign({}, ctx.returns, opts.returns || {});
+    const netSP = sp / (1 + ctx.gst / 100);
+    const fees = deliveredFees(ctx, sp, warn);
+    const fwd = forwardShip(ctx, sp, warn);
+    let feeBase = 0, feeGst = 0;
+    fees.forEach(f => { feeBase += f.amt; feeGst += f.amt * FEE_GST / 100; });
+    let shipBase = fwd.amt, shipGst = 0;
+    if (fwd.platform) { const g = withGst(ctx, fwd.amt, fwd.gstIncl); shipBase = g.base; shipGst = g.gst; }
+    const gstCost = ctx.cfg.itc ? 0 : feeGst + shipGst;
+    const c = ctx.costs;
+    const myCosts = c.product + c.packing + c.label + c.ads + c.other;
+    const ctxR = Object.assign({}, ctx, { returns: R });
+    const ret = eventLoss(ctxR, 'return', sp, fees, fwd, warn);
+    const rto = eventLoss(ctxR, 'rto', sp, fees, fwd, warn);
+    const kept = 1 - R.r - R.rto;
+    const returnLoad = kept > 0 ? (R.r * ret.total + R.rto * rto.total) / kept : Infinity;
+    const profit = netSP - feeBase - shipBase - gstCost - myCosts - returnLoad;
+    const tcs = netSP * TCS_PCT / 100, tds = netSP * TDS_PCT / 100;
+    const payout = sp - feeBase - feeGst - (fwd.platform ? shipBase + shipGst : 0) - tcs - tds;
+    return {
+      sp, netSP, fees, fwd, feeBase, feeGst, shipBase, shipGst, gstCost, myCosts,
+      ret, rto, kept, returnLoad, profit, margin: netSP > 0 ? profit / netSP * 100 : 0,
+      tcs, tds, payout,
+      totalFees: feeBase + feeGst + (fwd.platform ? shipBase + shipGst : 0)
+    };
+  }
+
+  const targetAmt = (ctx, netSP) => ctx.target.type === 'pct' ? ctx.target.value / 100 * netSP : ctx.target.value;
+  const slack = (ctx, sp, opts) => { const e = evaluate(ctx, sp, opts); return e.profit - targetAmt(ctx, e.netSP); };
+
+  // price-band boundaries where fees / rates jump
+  function breakpoints(ctx, which) {
+    const set = new Set();
+    const addRows = rows => rows.forEach(r => { if (has(r.price_to)) set.add(num(r.price_to)); });
+    if (!which || which === 'fees') { addRows(ctx.rows.fee); addRows(ctx.rows.ship); }
+    if (!which || which === 'refund') addRows(ctx.rows.ret.filter(r => r.rule_type === 'refund_fee'));
+    if (!which) addRows(ctx.rows.ret);
+    return Array.from(set).filter(x => x > 0).sort((a, b) => a - b);
+  }
+
+  /* ---------- Rule 4: lowest price that meets the target ----------
+     Profit rises with price inside each price band but can drop when a band
+     boundary is crossed, so we test band by band and binary-search (₹0.01)
+     inside the first band whose top end meets the target. */
+  function solveRaw(ctx, opts) {
+    if (1 - ctx.returns.r - ctx.returns.rto <= 1e-6 && !(opts && opts.returns)) return null;
+    const bps = breakpoints(ctx);
+    const segs = [];
+    let lo = 0.01;
+    for (const b of bps) { if (b >= lo) { segs.push([lo, b]); lo = up2(b + 0.01); } }
+    segs.push([lo, MAX_PRICE]);
+    for (const [a, b] of segs) {
+      if (slack(ctx, b, opts) < 0) continue;
+      if (slack(ctx, a, opts) >= 0) return a;
+      let L = a, H = b;
+      while (H - L > 0.005) { const m = (L + H) / 2; if (slack(ctx, m, opts) >= 0) H = m; else L = m; }
+      return up2(H);
+    }
+    return null;
+  }
+  function nextEnding(x, mode) {
+    if (mode === 'none') return Math.ceil(x - 1e-9);
+    const step = mode === 'x99' ? 100 : 10, end = mode === 'x99' ? 99 : 9;
+    let n = Math.ceil(x - 1e-9);
+    const rem = ((n - end) % step + step) % step;
+    return rem === 0 ? n : n + (step - rem);
+  }
+  function prevEnding(x, mode) {
+    if (mode === 'none') return Math.floor(x + 1e-9);
+    const step = mode === 'x99' ? 100 : 10, end = mode === 'x99' ? 99 : 9;
+    let n = Math.floor(x + 1e-9);
+    const rem = ((n - end) % step + step) % step;
+    return n - rem;
+  }
+  function roundUp(ctx, raw, opts) {
+    const mode = ctx.cfg.rounding;
+    let p = nextEnding(raw, mode);
+    for (let i = 0; i < 400 && p < MAX_PRICE; i++) {
+      if (slack(ctx, p, opts) >= -0.004) return p;
+      p = nextEnding(p + 1, mode);
+    }
+    return null;
+  }
+  function solve(ctx, opts) {
+    const raw = solveRaw(ctx, opts);
+    if (raw === null) return { raw: null, price: null };
+    return { raw, price: roundUp(ctx, raw, opts) };
+  }
+
+  // Return % at which profit hits ₹0 at this price (RTO kept as entered)
+  function breakEvenReturn(ctx, sp) {
+    const rto = ctx.returns.rto;
+    const at = r => evaluate(ctx, sp, { returns: { r } }).profit;
+    if (at(0) < 0) return 0;
+    let hi = Math.max(0, 1 - rto - 0.0005);
+    if (at(hi) >= 0) return hi * 100;
+    let lo = 0;
+    for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (at(m) >= 0) lo = m; else hi = m; }
+    return lo * 100;
+  }
+  function sensitivity(ctx, sp) {
+    return [0, 5, 10, 15, 20, 25, 30].map(pc => {
+      const r = pc / 100;
+      if (1 - r - ctx.returns.rto <= 0) return { pc, profit: null };
+      return { pc, profit: evaluate(ctx, sp, { returns: { r } }).profit };
+    });
+  }
+
+  /* ---------- alerts ---------- */
+  function alerts(ctx, ev, price) {
+    const out = [];
+    const { wt, cfg } = ctx;
+    const L = LABEL[ctx.p];
+    // weight slab
+    if (wt.prevSlabTo !== null && wt.intoSlab > 0 && wt.intoSlab <= 100) {
+      const cur = shipCost(ctx, 'forward', price, wt.charge).amt + (retRule(ctx, 'reverse_ship', 'return', undefined, price) ? shipCost(ctx, 'reverse', price, wt.charge).amt : 0);
+      const prev = shipCost(ctx, 'forward', price, wt.prevSlabTo).amt + (retRule(ctx, 'reverse_ship', 'return', undefined, price) ? shipCost(ctx, 'reverse', price, wt.prevSlabTo).amt : 0);
+      const how = wt.vol > wt.dead ? 'shrink the pack (volumetric) by' : 'cut';
+      if (cur - prev > 0.5) out.push({ lvl: 'warn', text: `${wt.intoSlab} g into the next weight slab — ${how} ${wt.intoSlab} g to save ₹${r2(cur - prev)} (forward + reverse) on ${L}.` });
+    }
+    // volumetric
+    if (wt.dead > 0 && wt.vol > wt.dead * 1.2) out.push({ lvl: 'warn', text: `Volumetric weight is ${r2(wt.vol / wt.dead)}× the dead weight — use a flyer or smaller pack.` });
+    // price slabs (fees) and Amazon refund slab
+    // nearest fee slab below the price (within 1.5×) — would a price just under it work?
+    const fb = breakpoints(ctx, 'fees').filter(b => b < price && price <= b * 1.5 + 25).slice(-1);
+    for (const b of fb) {
+      {
+        const alt = prevEnding(b, cfg.rounding);
+        if (alt <= 0) continue;
+        const e2 = evaluate(ctx, alt);
+        const save = ev.totalFees - e2.totalFees;
+        if (save > 0.5) out.push({ lvl: 'info', text: `₹${fmt(price)} crosses the ₹${fmt(b)} fee slab — ₹${fmt(alt)} saves ₹${r2(save)} in fees (profit at ₹${fmt(alt)}: ${money(e2.profit)}).` });
+      }
+    }
+    if (ctx.p === 'amazon') {
+      for (const b of breakpoints(ctx, 'refund')) {
+        if (price > b && price <= b * 1.05 + 25) {
+          const alt = prevEnding(b, cfg.rounding);
+          const a = evaluate(ctx, alt).ret.lines.find(l => /refund fee/i.test(l.label));
+          const c = ev.ret.lines.find(l => /refund fee/i.test(l.label));
+          if (a && c && c.cost - a.cost > 0.5) out.push({ lvl: 'info', text: `₹${fmt(price)} lands in the next refund-fee slab — ₹${fmt(alt)} saves ₹${r2(c.cost - a.cost)} per return.` });
+        }
+      }
+    }
+    // returns
+    const be = breakEvenReturn(ctx, price);
+    if (ev.profit >= 0) out.push({ lvl: be < ctx.returns.rawR * 100 + 5 ? 'warn' : 'info', text: `At ₹${fmt(price)} you lose money on ${L} if returns exceed ${r2(be)}%.` });
+    // loss / low margin
+    if (ev.profit < 0) out.unshift({ lvl: 'bad', text: `Loss of ₹${r2(-ev.profit)} per kept order on ${L}.` });
+    else if (ev.margin < cfg.min_margin) out.unshift({ lvl: 'bad', text: `Margin ${r2(ev.margin)}% is below your minimum ${cfg.min_margin}% on ${L}.` });
+    return out;
+  }
+  const fmt = x => Number(x).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+  const money = x => (x < 0 ? '−₹' : '₹') + fmt(Math.abs(r2(x)));
+
+  /* ---------- run one platform end to end ---------- */
+  function runPlatform(p, input, rates, settings, ov) {
+    const ctx = buildContext(p, input, rates, settings, ov);
+    const res = { p, label: LABEL[p], ctx, wt: ctx.wt, warnings: [] };
+    if (1 - ctx.returns.r - ctx.returns.rto <= 1e-6) { res.error = 'Return % + RTO % (+ buffer) must be below 100%.'; return res; }
+    const sol = solve(ctx);
+    const noRet = solve(ctx, { returns: { r: 0, rto: 0 } });
+    if (sol.price === null) { res.error = 'Target can’t be reached at any price — check costs, return % and target.'; return res; }
+    const warn = [];
+    const ev = evaluate(ctx, sol.price, { warn });
+    res.warnings = Array.from(new Set(warn));
+    Object.assign(res, {
+      raw: sol.raw, price: sol.price, noReturnPrice: noRet.price, ev,
+      breakEven: breakEvenReturn(ctx, sol.price),
+      sens: sensitivity(ctx, sol.price),
+      alerts: alerts(ctx, ev, sol.price)
+    });
+    return res;
+  }
+  function runAll(input, rates, settings, overrides) {
+    const results = {};
+    PLATFORMS.forEach(p => { results[p] = runPlatform(p, input, rates, settings, (overrides || {})[p]); });
+    const ok = PLATFORMS.filter(p => results[p].price);
+    let same = null;
+    if (ok.length) {
+      const sp = Math.max.apply(null, ok.map(p => results[p].price));
+      same = { price: sp, per: {} };
+      ok.forEach(p => { const e = evaluate(results[p].ctx, sp); same.per[p] = { profit: e.profit, margin: e.margin }; });
+      const best = ok.slice().sort((a, b) => results[b].ev.profit - results[a].ev.profit)[0];
+      const cheap = ok.slice().sort((a, b) => results[a].price - results[b].price)[0];
+      ok.forEach(p => { results[p].isBest = p === best; results[p].isCheapest = p === cheap; });
+    }
+    return { results, same };
+  }
+
+  return { PLATFORMS, LABEL, mergeRows, mergeSettings, rowKey, buildContext, evaluate, solve, runPlatform, runAll,
+    breakEvenReturn, sensitivity, weightInfo, nextEnding, prevEnding, r2, num, has };
+})();
+
+</script>
+<script>
+/* =====================================================================
+   PAGE APP — data loading (Supabase), forms, rendering.
+   Uses the site's shared login (vt-firebase-compat.js → Supabase Auth);
+   tables are queried directly with supabase-js through firebase.supabase().
+   ===================================================================== */
+(function () {
+  'use strict';
+  const E = PSEngine, P = E.PLATFORMS, L = E.LABEL;
+  const $ = id => document.getElementById(id);
+  const SIDE = new URLSearchParams(location.search).get('side') === 'buyer' ? 'buyer' : 'seller';
+  const TBL = { fee: 'fee_rules', ship: 'ship_rates', ret: 'return_rules' };
+  const CACHE_KEY = uid => 'ps_rates_v1_' + uid;
+  const DRAFT_KEY = 'ps_draft_v1_' + SIDE;
+
+  let SB = null, USER = null, IS_ADMIN = false, ADMIN_MODE = false, OFFLINE = false;
+  let RAW = { fee: [], ship: [], ret: [], set: [] };
+  let RATES = { fee: [], ship: [], ret: [] }, SETTINGS = {};
+  let SKUS = [], SKU_PLAT = [], PURCHASES = [];
+  let LAST = null, LIVE = false, timer = null;
+
+  /* ---------- helpers ---------- */
+  const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const inrF = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const inr = x => (x === null || x === undefined || !Number.isFinite(+x)) ? '—' : inrF.format(+x);
+  const inr0 = x => (x === null || x === undefined || !Number.isFinite(+x)) ? '—' : '₹' + Math.round(+x).toLocaleString('en-IN');
+  const pct = x => Number.isFinite(+x) ? E.r2(+x) + '%' : '—';
+  const n = (v, d) => { const x = parseFloat(v); return Number.isFinite(x) ? x : (d === undefined ? null : d); };
+  const blankNull = v => (v === '' || v === undefined) ? null : v;
+  const cls = x => x < 0 ? 'neg' : 'pos';
+  function toast(msg, err) {
+    const t = $('toast'); t.textContent = msg; t.className = 'ps-toast show' + (err ? ' err' : '');
+    clearTimeout(t._h); t._h = setTimeout(() => { t.className = 'ps-toast'; }, err ? 5200 : 2600);
+  }
+  async function q(promise) {   // unwrap a supabase-js result or throw a readable error
+    const { data, error } = await promise;
+    if (error) throw new Error(error.message || String(error));
+    return data;
+  }
+
+  /* =================== BOOT =================== */
+  function setupChrome() {
+    $('sideSwitch').innerHTML = ['seller', 'buyer'].map(s => `<a href="price-setup.html?side=${s}" class="${s === SIDE ? 'on' : ''}">${s === 'seller' ? 'Seller' : 'Buyer'}</a>`).join('');
+    const back = $('backBtn');
+    if (SIDE === 'buyer') { back.href = 'buyer/dashboard.html'; back.textContent = 'Buyer'; }
+    else { $('buyerSidebarMount').remove(); $('shell').classList.add('ps-full'); }
+    $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
+  }
+  function showTab(name) {
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    ['calc', 'skus', 'rates', 'settings'].forEach(t => $('tab-' + t).classList.toggle('hidden', t !== name));
+    if (name === 'skus') renderSkus();
+    if (name === 'rates') renderRates();
+    if (name === 'settings') renderSettingsScope();
+  }
+
+  setupChrome();
+  auth.onAuthStateChanged(async user => {
+    if (!user) { location.href = 'login.html?redirect=' + encodeURIComponent('price-setup.html' + location.search); return; }
+    if (USER && USER.uid === user.uid) return;
+    USER = user;
+    SB = firebase.supabase();
+    try {
+      const snap = await db.collection('users').doc(user.uid).get();
+      if (!snap.exists || !snap.data().profileComplete) { location.href = 'complete-profile.html?redirect=' + encodeURIComponent('price-setup.html' + location.search); return; }
+    } catch (e) { /* profile check is best-effort */ }
+    mountUserMenu('userMenuMount', user, { showBillingLink: true, basePath: '' });
+    if (SIDE === 'buyer' && typeof renderBuyerSidebar === 'function') renderBuyerSidebar('price-setup', '');
+    try { IS_ADMIN = !!(await q(SB.rpc('vt_is_store_admin'))); } catch (e) { IS_ADMIN = false; }
+    $('adminWrap').classList.toggle('hidden', !IS_ADMIN);
+    await loadRates();
+    initForm();
+    await Promise.all([loadSkus().catch(err => toast('Could not load SKUs: ' + err.message, true)), loadPurchases()]);
+  });
+
+  /* =================== DATA =================== */
+  async function loadRates() {
+    try {
+      const [fee, ship, ret, set] = await Promise.all([
+        q(SB.from('fee_rules').select('*').order('platform').order('fee_type').order('price_from', { nullsFirst: true })),
+        q(SB.from('ship_rates').select('*').order('platform').order('direction').order('wt_from_g', { nullsFirst: true })),
+        q(SB.from('return_rules').select('*').order('platform').order('rule_type').order('price_from', { nullsFirst: true })),
+        q(SB.from('platform_settings').select('*'))
+      ]);
+      RAW = { fee, ship, ret, set };
+      OFFLINE = false;
+      try { localStorage.setItem(CACHE_KEY(USER.uid), JSON.stringify({ at: Date.now(), RAW })); } catch (e) {}
+    } catch (err) {
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem(CACHE_KEY(USER.uid)) || 'null'); } catch (e) {}
+      if (cached) { RAW = cached.RAW; OFFLINE = new Date(cached.at); toast('Offline — using rate cards saved on this device.', true); }
+      else {
+        $('status').innerHTML = `<span class="neg">Could not load rate cards: ${esc(err.message)}. Has <b>supabase/price-setup.sql</b> been run in Supabase?</span>`;
+        throw err;
+      }
+    }
+    remerge();
+  }
+  function remerge() {
+    RATES = { fee: E.mergeRows('fee_rules', RAW.fee), ship: E.mergeRows('ship_rates', RAW.ship), ret: E.mergeRows('return_rules', RAW.ret) };
+    SETTINGS = E.mergeSettings(RAW.set);
+    const all = RATES.fee.concat(RATES.ship, RATES.ret);
+    const unv = all.filter(r => !r.verified).length, mine = all.filter(r => r._scope === 'mine').length;
+    $('status').innerHTML = `<span>${all.length} rate rows loaded</span><span class="ps-pill verify">${unv} to verify</span>` +
+      (mine ? `<span class="ps-pill mine">${mine} mine</span>` : '') +
+      (OFFLINE ? `<span class="ps-pill admin">offline copy · ${esc(OFFLINE.toLocaleString('en-IN'))}</span>` : '') +
+      (IS_ADMIN ? '<span class="ps-pill admin">admin</span>' : '') +
+      `<span>Section: <b>${SIDE === 'buyer' ? 'Buyer' : 'Seller'}</b></span>`;
+  }
+  async function loadSkus() {
+    SKUS = await q(SB.from('sku_master').select('*').eq('side', SIDE).order('sku'));
+    const ids = SKUS.map(s => s.id);
+    SKU_PLAT = ids.length ? await q(SB.from('sku_platform').select('*').in('sku_id', ids)) : [];
+    $('skuList').innerHTML = SKUS.map(s => `<option value="${esc(s.sku)}">${esc(s.name || '')}</option>`).join('');
+    if (!$('tab-skus').classList.contains('hidden')) renderSkus();
+  }
+  // Latest purchase rate per item from this section's purchase records (users/<uid>/purchases or buyerPurchases)
+  async function loadPurchases() {
+    try {
+      const col = 'users/' + USER.uid + '/' + (SIDE === 'buyer' ? 'buyerPurchases' : 'purchases');
+      const rows = await q(SB.from('docs').select('data').eq('col', col).limit(5000));
+      const latest = new Map();
+      rows.forEach(r => {
+        const d = r.data || {};
+        if (d.deleted || d.isDeleted) return;
+        (d.items || []).forEach(li => {
+          if (!li || !li.name) return;
+          const g = n(li.gstRate, 0), rate = n(li.rate, 0);
+          if (!rate) return;
+          const excl = li.priceMode === 'incl' ? rate / (1 + g / 100) : rate;
+          const k = li.name.trim().toLowerCase(), prev = latest.get(k);
+          if (!prev || String(d.date || '') >= String(prev.date || '')) latest.set(k, { name: li.name.trim(), excl: E.r2(excl), rate, g, mode: li.priceMode || 'excl', date: d.date || '' });
+        });
+      });
+      PURCHASES = Array.from(latest.values()).sort((a, b) => a.name.localeCompare(b.name));
+    } catch (e) { PURCHASES = []; }
+    $('fCostPick').innerHTML = `<option value="">${PURCHASES.length ? 'Load from purchases…' : 'No purchases found'}</option>` +
+      PURCHASES.map((p, i) => `<option value="${i}">${esc(p.name)} — ${inr(p.excl)} ex-GST${p.date ? ' (' + esc(p.date) + ')' : ''}</option>`).join('');
+  }
+
+  /* =================== CALCULATOR FORM =================== */
+  const FIELDS = { sku: 'fSku', name: 'fName', gst_rate: 'fGst', l_cm: 'fL', b_cm: 'fB', h_cm: 'fH', dead_wt_g: 'fWt', pack_type: 'fPack',
+    product_cost: 'fCost', packing_cost: 'fPacking', label_cost: 'fLabel', ads_cost: 'fAds', other_cost: 'fOther',
+    target_value: 'fTVal', target_type: 'fTType', return_pct: 'fRet', rto_pct: 'fRto', repack_cost: 'fRepack', damage_pct: 'fDmg', unsellable_pct: 'fUns' };
+  const OV_ROWS = [
+    ['return_pct', 'Return %', 'num'], ['rto_pct', 'RTO %', 'num'], ['target_value', 'Target', 'num'], ['target_type', 'Target type', 'ttype'],
+    ['channel', 'Channel', 'channel'], ['tier', 'Tier / STEP level', 'tier']
+  ];
+  const CHANNELS = { amazon: ['easy_ship', 'fba', 'seller_flex', 'self_ship'], flipkart: ['standard', 'fbf'], meesho: ['standard'] };
+  const TIERS = { amazon: ['basic', 'standard', 'advanced'], flipkart: ['bronze', 'silver', 'gold', 'platinum'], meesho: [] };
+  const nice = s => String(s).replace(/_/g, ' ');
+
+  function catOptions() {
+    const uniq = arr => Array.from(new Set(arr.filter(Boolean))).sort();
+    const amz = uniq(RATES.fee.filter(r => r.platform === 'amazon' && r.fee_type === 'referral').map(r => r.category));
+    const refund = uniq(RATES.ret.filter(r => r.rule_type === 'refund_fee').map(r => r.category));
+    const fk = uniq(RATES.fee.filter(r => r.platform === 'flipkart' && r.fee_type === 'commission').map(r => r.category));
+    const ms = uniq(RATES.fee.filter(r => r.platform === 'meesho' && r.fee_type === 'commission').map(r => r.category));
+    const opt = (list, all) => (all ? `<option value="">${all}</option>` : '') + list.map(c => `<option value="${esc(c)}">${esc(nice(c))}</option>`).join('');
+    const keep = (id, html, def) => { const el = $(id), v = el.value; el.innerHTML = html; el.value = v || def || el.value; if (el.selectedIndex < 0) el.selectedIndex = 0; };
+    keep('fCatAmz', opt(amz, 'All categories (default)'));
+    keep('fCatRefund', opt(refund.length ? refund : ['general']), 'general');
+    keep('fCatFk', opt(fk), 'home_kitchen_furniture');
+    keep('fCatMs', opt(ms, 'All categories (default)'));
+  }
+  function buildOverrides() {
+    const head = '<thead><tr><th></th>' + P.map(p => `<th>${L[p]}</th>`).join('') + '</tr></thead>';
+    const cell = (p, key, kind) => {
+      const id = `ov_${p}_${key}`;
+      if (kind === 'num') return `<input id="${id}" type="number" step="0.5" placeholder="same">`;
+      if (kind === 'ttype') return `<select id="${id}"><option value="">same</option><option value="amt">₹</option><option value="pct">%</option></select>`;
+      if (kind === 'channel') return `<select id="${id}"><option value="">from Settings</option>${CHANNELS[p].map(c => `<option value="${c}">${nice(c)}</option>`).join('')}</select>`;
+      if (kind === 'tier') return TIERS[p].length ? `<select id="${id}"><option value="">from Settings</option>${TIERS[p].map(c => `<option value="${c}">${c}</option>`).join('')}</select>` : '<span class="sub">—</span>';
+    };
+    $('ovTable').innerHTML = head + '<tbody>' + OV_ROWS.map(([k, label, kind]) => `<tr><td><b>${label}</b></td>${P.map(p => `<td>${cell(p, k, kind)}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  }
+  function readOverrides() {
+    const out = {};
+    P.forEach(p => {
+      const o = {};
+      OV_ROWS.forEach(([k]) => { const el = $(`ov_${p}_${k}`); if (el && el.value !== '') o[k] = el.value; });
+      if (o.tier && p === 'amazon') { o.step = o.tier; delete o.tier; }
+      if (Object.keys(o).length) out[p] = o;
+    });
+    return out;
+  }
+  function fillOverrides(ov) {
+    P.forEach(p => OV_ROWS.forEach(([k]) => {
+      const el = $(`ov_${p}_${k}`); if (!el) return;
+      const o = (ov || {})[p] || {};
+      el.value = (k === 'tier' && p === 'amazon') ? (o.step || '') : (o[k] !== undefined ? o[k] : '');
+    }));
+    $('ovBox').open = !!Object.keys(ov || {}).length;
+  }
+  function readForm() {
+    const i = {};
+    for (const k in FIELDS) {
+      const el = $(FIELDS[k]);
+      i[k] = ['sku', 'name', 'pack_type', 'target_type'].includes(k) ? el.value.trim() : n(el.value, 0);
+    }
+    i.cat_map = { amazon: $('fCatAmz').value, amazon_refund: $('fCatRefund').value, flipkart: $('fCatFk').value, meesho: $('fCatMs').value };
+    i.overrides = readOverrides();
+    return i;
+  }
+  function fillForm(i) {
+    for (const k in FIELDS) { const el = $(FIELDS[k]); const v = i[k]; el.value = (v === null || v === undefined) ? (el.tagName === 'SELECT' ? el.options[0].value : '') : v; }
+    const c = i.cat_map || {};
+    if (c.amazon !== undefined) $('fCatAmz').value = c.amazon;
+    if (c.amazon_refund) $('fCatRefund').value = c.amazon_refund;
+    if (c.flipkart) $('fCatFk').value = c.flipkart;
+    if (c.meesho !== undefined) $('fCatMs').value = c.meesho;
+    fillOverrides(i.overrides || {});
+  }
+  function validate(i) {
+    const errs = [];
+    if (!i.dead_wt_g || i.dead_wt_g <= 0) errs.push('dead weight');
+    if (!(i.product_cost > 0)) errs.push('product price');
+    if (i.return_pct + i.rto_pct >= 100) errs.push('return % + RTO % must be under 100');
+    return errs;
+  }
+  function initForm() {
+    catOptions();
+    buildOverrides();
+    try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); if (d) fillForm(d); } catch (e) {}
+    const formEl = $('tab-calc').querySelector('.ps-form');
+    formEl.addEventListener('input', onFormChange);
+    formEl.addEventListener('change', onFormChange);
+    $('calcBtn').onclick = () => { LIVE = true; calculate(true); };
+    $('saveBtn').onclick = saveSku;
+    $('resetBtn').onclick = () => { if (!confirm('Clear the form for a new SKU?')) return; fillForm({ gst_rate: 5, packing_cost: 0, label_cost: 0, ads_cost: 0, other_cost: 0, target_value: 50, target_type: 'amt', return_pct: 10, rto_pct: 5, repack_cost: 0, damage_pct: 0, unsellable_pct: 0, cat_map: {} }); LIVE = false; $('results').innerHTML = ''; localStorage.removeItem(DRAFT_KEY); };
+    $('fSku').addEventListener('change', () => { const s = SKUS.find(x => x.sku.toLowerCase() === $('fSku').value.trim().toLowerCase()); if (s) openSku(s.id); });
+    $('fCostPick').addEventListener('change', e => {
+      const p = PURCHASES[+e.target.value]; e.target.value = '';
+      if (!p) return;
+      const cur = n($('fCost').value, 0);
+      if (cur > 0 && Math.abs(cur - p.excl) > 0.009 && !confirm(`Replace your product price ${inr(cur)} with ${inr(p.excl)} (last purchase of "${p.name}", ex-GST)?`)) return;
+      $('fCost').value = p.excl; if (!$('fName').value) $('fName').value = p.name; onFormChange();
+    });
+  }
+  function onFormChange() {
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(readForm())); } catch (e) {}
+    if (!LIVE) return;
+    clearTimeout(timer); timer = setTimeout(() => calculate(false), 250);
+  }
+
+  /* =================== CALCULATE + RENDER =================== */
+  function calculate(scroll) {
+    const i = readForm();
+    const errs = validate(i);
+    if (errs.length) { $('calcNote').innerHTML = `<span class="neg">Enter ${esc(errs.join(', '))}.</span>`; $('results').innerHTML = ''; LAST = null; return; }
+    $('calcNote').textContent = '';
+    LAST = { input: i, out: E.runAll(i, RATES, SETTINGS, i.overrides) };
+    renderResults(LAST);
+    if (scroll) $('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function renderResults({ input, out }) {
+    const R = out.results;
+    const weightHtml = `<div class="ps-weight">${P.map(p => {
+      const x = R[p].wt;
+      return `<div><b>${L[p]}</b>Dead ${x.dead} g · Volumetric ${E.r2(x.vol)} g (÷${x.divisor})${x.capped ? ' · capped 1.5×' : ''}<br>
+        Chargeable <b style="display:inline;font-size:13px">${x.charge} g</b> · Slab ${x.slabTo !== null ? x.slabFrom + '–' + x.slabTo + ' g' : '<span class="neg">no rate slab</span>'}
+        ${x.left !== null ? ' · ' + x.left + ' g left' : ''}</div>`;
+    }).join('')}</div>`;
+
+    const cards = P.map(p => card(R[p])).join('');
+    let same = '';
+    if (out.same) {
+      same = `<div class="card ps-same"><h2>Same price everywhere: ${inr0(out.same.price)}</h2>
+        <p class="sub">The highest of the three recommended prices — what you earn on each platform if you list at ${inr0(out.same.price)} everywhere.</p>
+        <div class="vt-table-wrap"><table><thead><tr><th>Platform</th><th>Profit / kept order</th><th>Margin</th></tr></thead><tbody>
+        ${P.filter(p => out.same.per[p]).map(p => `<tr><td>${L[p]}</td><td class="${cls(out.same.per[p].profit)}">${inr(out.same.per[p].profit)}</td><td>${pct(out.same.per[p].margin)}</td></tr>`).join('')}
+        </tbody></table></div></div>`;
+    }
+    $('results').innerHTML = `<div class="card"><h2 style="margin-bottom:10px">${esc(input.sku || 'Result')}${input.name ? ' <span class="sub">' + esc(input.name) + '</span>' : ''}</h2>${weightHtml}<div class="ps-cards">${cards}</div></div>${same}`;
+  }
+
+  function card(r) {
+    if (r.error) return `<div class="ps-card"><h4>${r.label}</h4><div class="ps-alert bad">${esc(r.error)}</div></div>`;
+    const e = r.ev, c = r.ctx;
+    const tags = (r.isBest ? '<span class="tag best">MOST PROFITABLE</span>' : '') + (r.isCheapest ? '<span class="tag cheap">CHEAPEST</span>' : '');
+    const warn = r.warnings.map(t => `<div class="ps-alert miss">⚠ ${esc(t)}</div>`).join('');
+    const alerts = r.alerts.map(a => `<div class="ps-alert ${a.lvl}">${esc(a.text)}</div>`).join('');
+    const chan = `${nice(c.cfg.channel)}${r.p === 'flipkart' ? ' · ' + c.cfg.tier : ''}${r.p === 'amazon' ? ' · STEP ' + c.cfg.step : ''}`;
+    return `<div class="ps-card${r.isBest ? ' best' : ''}">
+      <h4>${r.label} ${tags}</h4>
+      <div class="sub" style="margin-top:-6px">${esc(chan)}</div>
+      <div class="ps-price">${inr0(r.price)}<small>Exact ${inr(r.raw)} · without returns ${inr0(r.noReturnPrice)}<br>Return-protected adds ${inr0(r.price - (r.noReturnPrice || 0))}</small></div>
+      <div class="ps-kv">
+        <span>Profit / kept order</span><span class="${cls(e.profit)}">${inr(e.profit)} (${pct(e.margin)})</span>
+        <span>Payout from ${r.label}</span><span>${inr(e.payout)}</span>
+        <span>Total fees (incl. GST)</span><span>${inr(e.feeBase + e.feeGst)}</span>
+        <span>Shipping${e.fwd.platform ? ' (incl. GST)' : ' (my courier)'}</span><span>${inr(e.fwd.platform ? e.shipBase + e.shipGst : e.fwd.amt)}</span>
+        <span>Return load / order</span><span>${inr(e.returnLoad)}</span>
+        <span>Break-even return %</span><span>${pct(r.breakEven)}</span>
+      </div>
+      ${warn || alerts ? `<div class="ps-alerts">${warn}${alerts}</div>` : ''}
+      <details><summary>Show breakdown</summary>${breakdown(r)}</details>
+      <details><summary>Return % sensitivity</summary>${sens(r)}</details>
+    </div>`;
+  }
+
+  function breakdown(r) {
+    const e = r.ev, c = r.ctx, R = c.returns, itc = c.cfg.itc;
+    const row = (a, b, k) => `<tr class="${k || ''}"><td>${a}</td><td>${b}</td></tr>`;
+    const rows = [];
+    rows.push(row('Selling price', inr(e.sp)));
+    rows.push(row(`− Product GST ${c.gst}%`, inr(e.sp - e.netSP), 'sub'));
+    rows.push(row('<b>Net selling price</b>', '<b>' + inr(e.netSP) + '</b>'));
+    e.fees.forEach(f => rows.push(row(`− ${esc(f.label)}${f.pct !== null && f.pct !== undefined ? ' (' + f.pct + '%)' : ''}`, inr(f.amt), 'sub')));
+    rows.push(row(`− ${esc(e.fwd.label)}`, inr(e.fwd.platform ? e.shipBase : e.fwd.amt), 'sub'));
+    rows.push(row(`− GST 18% on fees & shipping${itc ? ' <span class="ps-pill">ITC — not a cost</span>' : ''}`, itc ? `(${inr(e.feeGst + e.shipGst)})` : inr(e.feeGst + e.shipGst), 'sub'));
+    rows.push(row('− Product cost', inr(c.costs.product), 'sub'));
+    if (c.costs.packing + c.costs.label) rows.push(row('− Packing + label', inr(c.costs.packing + c.costs.label), 'sub'));
+    if (c.costs.ads) rows.push(row('− Ads', inr(c.costs.ads), 'sub'));
+    if (c.costs.other) rows.push(row('− Other', inr(c.costs.other), 'sub'));
+    rows.push(row(`− Return load <span class="sub">(${pct(R.r * 100)} × ${inr(e.ret.total)} + ${pct(R.rto * 100)} × ${inr(e.rto.total)}) ÷ ${pct(e.kept * 100)} kept</span>`, inr(e.returnLoad), 'sub'));
+    rows.push(row('<b>Profit per kept order</b>', `<b class="${cls(e.profit)}">${inr(e.profit)}</b>`, 'tot'));
+    const ev = (title, x) => `<tr><td colspan="2" style="padding-top:10px"><b>${title}</b> — ${inr(x.total)}</td></tr>` +
+      (x.lines.length ? x.lines.map(l => row(esc(l.label) + (l.gst ? ` <span class="sub">+GST ${inr(l.gst)}${itc ? ' (ITC)' : ''}</span>` : ''), inr(l.cost), 'sub')).join('') : row('Nothing lost', '₹0.00', 'sub'));
+    return `<table class="ps-bd"><tbody>${rows.join('')}${ev('One customer return', e.ret)}${ev('One RTO', e.rto)}
+      <tr><td colspan="2" style="padding-top:10px"><b>Cash blocked (not a cost)</b></td></tr>
+      ${row('TCS 0.5%', inr(e.tcs), 'sub')}${row('TDS 0.1%', inr(e.tds), 'sub')}</tbody></table>`;
+  }
+  function sens(r) {
+    return `<table class="ps-sens"><thead><tr><th>Returns</th>${r.sens.map(s => `<th>${s.pc}%</th>`).join('')}</tr></thead>
+      <tbody><tr><td><b>Profit</b></td>${r.sens.map(s => `<td class="${s.profit === null ? '' : cls(s.profit)}">${s.profit === null ? '—' : inr0(s.profit)}</td>`).join('')}</tr></tbody></table>
+      <p class="sub" style="margin:6px 0 0;font-size:11.5px">At ${inr0(r.price)}, RTO ${pct(r.ctx.returns.rto * 100)} kept as entered.</p>`;
+  }
+
+  /* =================== SAVE SKU =================== */
+  function skuRowFromInput(i) {
+    return {
+      user_id: USER.uid, side: SIDE, sku: i.sku, name: i.name || null, category: i.cat_map.flipkart || null, cat_map: i.cat_map,
+      l_cm: i.l_cm || null, b_cm: i.b_cm || null, h_cm: i.h_cm || null, dead_wt_g: i.dead_wt_g || null, pack_type: i.pack_type || 'flyer',
+      product_cost: i.product_cost, packing_cost: i.packing_cost, label_cost: i.label_cost, ads_cost: i.ads_cost, other_cost: i.other_cost, gst_rate: i.gst_rate,
+      inputs: { target_type: i.target_type, target_value: i.target_value, return_pct: i.return_pct, rto_pct: i.rto_pct, damage_pct: i.damage_pct,
+        unsellable_pct: i.unsellable_pct, repack_cost: i.repack_cost, overrides: i.overrides }
+    };
+  }
+  function inputFromSku(s) {
+    const x = s.inputs || {};
+    return {
+      sku: s.sku, name: s.name, cat_map: s.cat_map || {}, l_cm: s.l_cm, b_cm: s.b_cm, h_cm: s.h_cm, dead_wt_g: s.dead_wt_g, pack_type: s.pack_type,
+      product_cost: +s.product_cost, packing_cost: +s.packing_cost, label_cost: +s.label_cost, ads_cost: +s.ads_cost, other_cost: +s.other_cost, gst_rate: +s.gst_rate,
+      target_type: x.target_type || 'amt', target_value: n(x.target_value, 0), return_pct: n(x.return_pct, 0), rto_pct: n(x.rto_pct, 0),
+      damage_pct: n(x.damage_pct, 0), unsellable_pct: n(x.unsellable_pct, 0), repack_cost: n(x.repack_cost, 0), overrides: x.overrides || {}
+    };
+  }
+  function platRow(skuId, p, res, input, finalPrice) {
+    const c = res.ctx, ov = (input.overrides || {})[p] || {};
+    const fin = finalPrice || res.price || null;
+    let lastProfit = null;
+    if (fin && !res.error) lastProfit = E.r2(E.evaluate(c, fin).profit);
+    return {
+      user_id: USER.uid, sku_id: skuId, platform: p,
+      return_pct: E.r2(c.returns.rawR * 100), rto_pct: E.r2(c.returns.rto * 100), damage_pct: input.damage_pct, unsellable_pct: input.unsellable_pct,
+      repack_cost: input.repack_cost, target_profit: c.target.value, target_type: c.target.type,
+      recommended_price: res.price || null, final_price: fin, last_profit: lastProfit, overrides: ov
+    };
+  }
+  async function saveSku() {
+    const i = readForm();
+    if (!i.sku) { toast('Enter a SKU first.', true); $('fSku').focus(); return; }
+    const errs = validate(i);
+    if (errs.length) { toast('Enter ' + errs.join(', ') + '.', true); return; }
+    if (!LAST || JSON.stringify(LAST.input) !== JSON.stringify(i)) { LIVE = true; calculate(false); }
+    if (!LAST) return;
+    const btn = $('saveBtn'); btn.disabled = true; btn.textContent = 'Saving…';
+    try {
+      const old = SKUS.find(s => s.sku.toLowerCase() === i.sku.toLowerCase());
+      const row = skuRowFromInput(i);
+      if (old) row.sku = old.sku;
+      const saved = await q(SB.from('sku_master').upsert(row, { onConflict: 'user_id,side,sku' }).select().single());
+      if (old && +old.product_cost !== +i.product_cost) {
+        await q(SB.from('sku_cost_history').insert({ user_id: USER.uid, sku_id: saved.id, old_cost: old.product_cost, new_cost: i.product_cost }));
+      }
+      const plats = P.map(p => {
+        const prev = SKU_PLAT.find(x => x.sku_id === saved.id && x.platform === p);
+        // keep a final price you set by hand; otherwise follow the recommendation
+        const keepFinal = prev && prev.final_price && prev.recommended_price && +prev.final_price !== +prev.recommended_price ? +prev.final_price : null;
+        return platRow(saved.id, p, LAST.out.results[p], i, keepFinal);
+      });
+      await q(SB.from('sku_platform').upsert(plats, { onConflict: 'user_id,sku_id,platform' }));
+      await loadSkus();
+      toast(`Saved ${saved.sku}${old ? ' (updated)' : ''}.`);
+    } catch (err) { toast('Save failed: ' + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = 'Save SKU'; }
+  }
+  function openSku(id) {
+    const s = SKUS.find(x => x.id === id); if (!s) return;
+    fillForm(inputFromSku(s)); LIVE = true; showTab('calc'); calculate(true);
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify(readForm())); } catch (e) {}
+  }
+
+  /* =================== SKU LIST =================== */
+  function skuEval(s) {
+    const input = inputFromSku(s), res = {};
+    P.forEach(p => {
+      const pr = SKU_PLAT.find(x => x.sku_id === s.id && x.platform === p);
+      const ctx = E.buildContext(p, input, RATES, SETTINGS, (input.overrides || {})[p]);
+      const price = pr && pr.final_price ? +pr.final_price : (pr && pr.recommended_price ? +pr.recommended_price : null);
+      const ev = price ? E.evaluate(ctx, price) : null;
+      res[p] = { pr, ctx, price, ev, low: ev ? (ev.profit < 0 || ev.margin < ctx.cfg.min_margin) : false };
+    });
+    return res;
+  }
+  function renderSkus() {
+    const term = $('skuSearch').value.trim().toLowerCase(), lossOnly = $('skuLossOnly').checked;
+    const rows = SKUS.map(s => ({ s, r: skuEval(s) }))
+      .filter(x => !term || (x.s.sku + ' ' + (x.s.name || '')).toLowerCase().includes(term))
+      .filter(x => !lossOnly || P.some(p => x.r[p].low));
+    $('skuCount').textContent = `(${rows.length} of ${SKUS.length})`;
+    const head = `<thead><tr><th>SKU</th><th>Name</th><th>Product ₹</th><th>Target</th>${P.map(p => `<th>${L[p]} price → profit</th>`).join('')}<th></th></tr></thead>`;
+    if (!SKUS.length) { $('skuTable').innerHTML = head + `<tbody><tr><td colspan="8" class="ps-empty">No SKUs saved on the ${SIDE} side yet — use the Calculator and press <b>Save SKU</b>.</td></tr></tbody>`; return; }
+    const body = rows.map(({ s, r }) => {
+      const x = s.inputs || {};
+      const cells = P.map(p => {
+        const c = r[p];
+        const rec = c.pr && c.pr.recommended_price ? `rec ${inr0(c.pr.recommended_price)}` : 'not calculated';
+        return `<td class="price"><input type="number" step="1" min="0" value="${c.price || ''}" data-act="final" data-id="${s.id}" data-p="${p}">
+          <span class="pp ${c.ev ? cls(c.low ? -1 : 1) : ''}">${c.ev ? inr(c.ev.profit) + ' · ' + pct(c.ev.margin) : '—'}</span><span class="pp sub">${rec}</span></td>`;
+      }).join('');
+      return `<tr><td><b>${esc(s.sku)}</b></td><td>${esc(s.name || '')}</td>
+        <td class="n"><input type="number" step="0.01" min="0" value="${+s.product_cost}" data-act="cost" data-id="${s.id}"></td>
+        <td><div class="ps-inline"><input type="number" step="0.5" min="0" style="width:70px" value="${x.target_value ?? ''}" data-act="tval" data-id="${s.id}">
+          <select data-act="ttype" data-id="${s.id}"><option value="amt"${x.target_type !== 'pct' ? ' selected' : ''}>₹</option><option value="pct"${x.target_type === 'pct' ? ' selected' : ''}>%</option></select></div></td>
+        ${cells}
+        <td style="white-space:nowrap"><button class="btn small" data-act="open" data-id="${s.id}">Open</button> <button class="btn small" data-act="del" data-id="${s.id}" title="Delete">✕</button></td></tr>`;
+    }).join('');
+    $('skuTable').innerHTML = head + '<tbody>' + (body || '<tr><td colspan="8" class="ps-empty">Nothing matches.</td></tr>') + '</tbody>';
+  }
+  async function skuEdit(e) {
+    const el = e.target, act = el.dataset.act, id = +el.dataset.id;
+    if (!act) return;
+    const s = SKUS.find(x => x.id === id); if (!s) return;
+    try {
+      if (act === 'open' && e.type === 'click') return openSku(id);
+      if (act === 'del' && e.type === 'click') {
+        if (!confirm(`Delete SKU ${s.sku} and its saved prices?`)) return;
+        await q(SB.from('sku_master').delete().eq('id', id)); await loadSkus(); toast('Deleted.'); return;
+      }
+      if (e.type !== 'change') return;
+      if (act === 'cost') {
+        const v = n(el.value, 0);
+        await q(SB.from('sku_master').update({ product_cost: v }).eq('id', id));
+        if (+s.product_cost !== v) await q(SB.from('sku_cost_history').insert({ user_id: USER.uid, sku_id: id, old_cost: s.product_cost, new_cost: v }));
+        s.product_cost = v;
+      } else if (act === 'tval' || act === 'ttype') {
+        const inputs = Object.assign({}, s.inputs || {});
+        if (act === 'tval') inputs.target_value = n(el.value, 0); else inputs.target_type = el.value;
+        await q(SB.from('sku_master').update({ inputs }).eq('id', id)); s.inputs = inputs;
+      } else if (act === 'final') {
+        const p = el.dataset.p, v = n(el.value);
+        const ctx = E.buildContext(p, inputFromSku(s), RATES, SETTINGS, ((s.inputs || {}).overrides || {})[p]);
+        const prof = v ? E.r2(E.evaluate(ctx, v).profit) : null;
+        const existing = SKU_PLAT.find(x => x.sku_id === id && x.platform === p);
+        const row = Object.assign({}, existing || { user_id: USER.uid, sku_id: id, platform: p }, { final_price: v, last_profit: prof });
+        delete row.id; delete row.updated_at;
+        const saved = await q(SB.from('sku_platform').upsert(row, { onConflict: 'user_id,sku_id,platform' }).select().single());
+        SKU_PLAT = SKU_PLAT.filter(x => !(x.sku_id === id && x.platform === p)).concat([saved]);
+      }
+      renderSkus(); toast('Saved.');
+    } catch (err) { toast('Could not save: ' + err.message, true); }
+  }
+  async function bulkRecalc() {
+    if (!SKUS.length) return toast('No SKUs to recalculate.');
+    const btn = $('bulkBtn'); btn.disabled = true;
+    try {
+      const rows = [];
+      SKUS.forEach((s, k) => {
+        btn.textContent = `Recalculating ${k + 1}/${SKUS.length}…`;
+        const input = inputFromSku(s), out = E.runAll(input, RATES, SETTINGS, input.overrides);
+        P.forEach(p => {
+          const prev = SKU_PLAT.find(x => x.sku_id === s.id && x.platform === p);
+          const manual = prev && prev.final_price && prev.recommended_price && +prev.final_price !== +prev.recommended_price ? +prev.final_price : null;
+          rows.push(platRow(s.id, p, out.results[p], input, manual));
+        });
+      });
+      for (let k = 0; k < rows.length; k += 300) await q(SB.from('sku_platform').upsert(rows.slice(k, k + 300), { onConflict: 'user_id,sku_id,platform' }));
+      await loadSkus(); renderSkus();
+      toast(`Recalculated ${SKUS.length} SKUs × 3 platforms. Hand-set final prices were kept.`);
+    } catch (err) { toast('Bulk recalc failed: ' + err.message, true); }
+    finally { btn.disabled = false; btn.textContent = 'Bulk recalc all'; }
+  }
+  function exportCsv() {
+    const p = $('csvPlat').value;
+    const head = ['SKU', 'Name', 'Product cost', 'Recommended price', 'Final price', 'Profit at final', 'Margin %', 'Return %', 'RTO %', 'Payout', 'Total fees', 'Shipping'];
+    const lines = [head];
+    SKUS.forEach(s => {
+      const r = skuEval(s)[p], pr = r.pr || {};
+      lines.push([s.sku, s.name || '', E.r2(+s.product_cost), pr.recommended_price || '', r.price || '', r.ev ? E.r2(r.ev.profit) : '', r.ev ? E.r2(r.ev.margin) : '',
+        pr.return_pct ?? '', pr.rto_pct ?? '', r.ev ? E.r2(r.ev.payout) : '', r.ev ? E.r2(r.ev.feeBase + r.ev.feeGst) : '', r.ev ? E.r2(r.ev.shipBase + r.ev.shipGst) : '']);
+    });
+    const csv = lines.map(l => l.map(v => { const s = String(v); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\r\n');
+    download(`visutra-prices-${p}-${SIDE}-${new Date().toISOString().slice(0, 10)}.csv`, '﻿' + csv, 'text/csv');
+  }
+  function download(name, text, type) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+  $('skuTable').addEventListener('change', skuEdit);
+  $('skuTable').addEventListener('click', skuEdit);
+  $('skuSearch').addEventListener('input', renderSkus);
+  $('skuLossOnly').addEventListener('change', renderSkus);
+  $('bulkBtn').onclick = bulkRecalc;
+  $('csvBtn').onclick = exportCsv;
+
+  /* =================== RATE CARDS =================== */
+  const COLS = {
+    fee: [['platform', 'sel', 'Platform', P], ['fee_type', 'sel', 'Fee type', ['referral', 'closing', 'commission', 'fixed', 'collection', 'pick_pack']],
+      ['category', 'txt', 'Category'], ['channel', 'txt', 'Channel'], ['tier', 'txt', 'Tier'], ['payment_mode', 'txt', 'Pay mode'],
+      ['price_from', 'num', 'Price from ₹'], ['price_to', 'num', 'Price to ₹'], ['pct', 'num', '%'], ['fixed_amt', 'num', 'Fixed ₹'],
+      ['effective_from', 'date', 'Effective'], ['source', 'long', 'Source'], ['note', 'long', 'Note']],
+    ship: [['platform', 'sel', 'Platform', P], ['direction', 'sel', 'Direction', ['forward', 'reverse']], ['channel', 'txt', 'Channel'], ['tier', 'txt', 'Tier'],
+      ['zone', 'sel', 'Zone', ['all', 'local', 'regional', 'national']], ['wt_from_g', 'num', 'Wt from g'], ['wt_to_g', 'num', 'Wt to g'],
+      ['price_from', 'num', 'Price from ₹'], ['price_to', 'num', 'Price to ₹'], ['rate', 'num', 'Rate ₹'], ['gst_included', 'chk', 'GST incl.'],
+      ['effective_from', 'date', 'Effective'], ['source', 'long', 'Source'], ['note', 'long', 'Note']],
+    ret: [['platform', 'sel', 'Platform', P], ['rule_type', 'sel', 'Rule', ['refund_fee', 'fee_lost', 'forward_lost', 'reverse_ship', 'rto_ship']],
+      ['applies_to', 'sel', 'Applies to', ['return', 'rto']], ['category', 'txt', 'Category / fee'], ['tier', 'txt', 'Tier / STEP'],
+      ['price_from', 'num', 'Price from ₹'], ['price_to', 'num', 'Price to ₹'], ['pct', 'num', '% lost'], ['fixed_amt', 'num', 'Fixed ₹'],
+      ['gst_included', 'chk', 'GST incl.'], ['effective_from', 'date', 'Effective'], ['source', 'long', 'Source'], ['note', 'long', 'Note']]
+  };
+  const DATA_COLS = t => COLS[t].map(c => c[0]).concat(['verified']);
+  function renderRates() {
+    const t = $('rtTable').value, plat = $('rtPlat').value, term = $('rtSearch').value.trim().toLowerCase(), unv = $('rtUnverified').checked;
+    const list = RATES[t].filter(r => (!plat || r.platform === plat) && (!unv || !r.verified) &&
+      (!term || DATA_COLS(t).some(k => String(r[k] ?? '').toLowerCase().includes(term))));
+    const cols = COLS[t];
+    const head = `<thead><tr><th></th><th>✓</th>${cols.map(c => `<th>${c[2]}</th>`).join('')}<th></th></tr></thead>`;
+    const body = list.map(r => {
+      const key = esc(r.id);
+      const cell = c => {
+        const [k, kind, , opts] = c, v = r[k];
+        const a = `data-k="${k}" data-id="${key}"`;
+        if (kind === 'sel') return `<td><select ${a}>${opts.map(o => `<option${String(v) === String(o) ? ' selected' : ''}>${o}</option>`).join('')}</select></td>`;
+        if (kind === 'chk') return `<td style="text-align:center"><input type="checkbox" ${a}${v ? ' checked' : ''}></td>`;
+        if (kind === 'num') return `<td class="n"><input type="number" step="any" ${a} value="${v ?? ''}" placeholder="${/to/.test(k) ? '∞' : ''}"></td>`;
+        if (kind === 'date') return `<td><input type="date" ${a} value="${v ?? ''}"></td>`;
+        return `<td class="${kind === 'long' ? 't' : ''}"><input type="text" ${a} value="${esc(v ?? '')}"></td>`;
+      };
+      const scope = r._scope === 'mine' ? '<span class="ps-pill mine">mine</span>' : '<span class="ps-pill">default</span>';
+      const ver = r.verified ? '' : ' <span class="ps-pill verify">verify</span>';
+      const del = (r._scope === 'mine' || ADMIN_MODE) ? `<button class="btn small" data-del="${key}" title="${r._scope === 'mine' ? 'Delete my row (default comes back)' : 'Delete global default'}">✕</button>` : '';
+      return `<tr>${'<td style="white-space:nowrap">' + scope + ver + '</td>'}<td style="text-align:center"><input type="checkbox" data-k="verified" data-id="${key}"${r.verified ? ' checked' : ''} title="Verified"></td>${cols.map(cell).join('')}<td>${del}</td></tr>`;
+    }).join('');
+    $('rtTableEl').innerHTML = head + '<tbody>' + (body || `<tr><td colspan="${cols.length + 3}" class="ps-empty">No rows.</td></tr>`) + '</tbody>';
+  }
+  function findRow(t, id) { return RATES[t].find(r => String(r.id) === String(id)); }
+  function cleanRow(t, r) { const o = {}; DATA_COLS(t).forEach(k => { o[k] = r[k] === undefined ? null : r[k]; }); return o; }
+  function castVal(t, k, el) {
+    const def = COLS[t].find(c => c[0] === k);
+    if (k === 'verified' || (def && def[1] === 'chk')) return el.checked;
+    if (def && def[1] === 'num') return el.value === '' ? null : n(el.value);
+    return blankNull(el.value.trim ? el.value.trim() : el.value);
+  }
+  // Edit a cell: your own row → update; a default row → make your own copy (admins in admin mode edit the default itself)
+  async function saveCell(t, id, k, val) {
+    const r = findRow(t, id); if (!r) return;
+    const table = TBL[t];
+    if (r._scope === 'mine' || ADMIN_MODE) {
+      const upd = await q(SB.from(table).update({ [k]: val }).eq('id', r.id).select().single());
+      RAW[t] = RAW[t].map(x => x.id === upd.id ? upd : x);
+    } else {
+      const copy = Object.assign(cleanRow(t, r), { [k]: val, user_id: USER.uid });
+      const ins = await q(SB.from(table).insert(copy).select().single());
+      RAW[t].push(ins);
+    }
+    remerge(); catOptions(); renderRates(); if (LAST) calculate(false);
+  }
+  $('rtTableEl').addEventListener('change', async e => {
+    const el = e.target; if (!el.dataset.k) return;
+    const t = $('rtTable').value;
+    try { await saveCell(t, el.dataset.id, el.dataset.k, castVal(t, el.dataset.k, el)); toast('Saved.'); }
+    catch (err) { toast('Could not save: ' + err.message, true); renderRates(); }
+  });
+  $('rtTableEl').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-del]'); if (!b) return;
+    const t = $('rtTable').value, r = findRow(t, b.dataset.del); if (!r) return;
+    if (!confirm(r._scope === 'mine' ? 'Delete your row? The default (if any) is used again.' : 'ADMIN: delete this GLOBAL default for every user?')) return;
+    try { await q(SB.from(TBL[t]).delete().eq('id', r.id)); RAW[t] = RAW[t].filter(x => x.id !== r.id); remerge(); renderRates(); if (LAST) calculate(false); toast('Deleted.'); }
+    catch (err) { toast('Could not delete: ' + err.message, true); }
+  });
+  $('rtAdd').onclick = async () => {
+    const t = $('rtTable').value, plat = $('rtPlat').value || 'amazon';
+    const base = { fee: { platform: plat, fee_type: plat === 'flipkart' ? 'commission' : 'referral' }, ship: { platform: plat, direction: 'forward', zone: 'national' }, ret: { platform: plat, rule_type: 'fee_lost', applies_to: 'return' } }[t];
+    const row = Object.assign(base, { user_id: ADMIN_MODE ? null : USER.uid, source: 'entered by me', verified: false });
+    try { const ins = await q(SB.from(TBL[t]).insert(row).select().single()); RAW[t].push(ins); remerge(); $('rtSearch').value = ''; renderRates(); toast('Row added — fill it in.'); }
+    catch (err) { toast('Could not add: ' + err.message, true); }
+  };
+  $('rtExport').onclick = () => {
+    const out = { exported_at: new Date().toISOString(), note: 'VISUTRA Price Setup rate cards (effective rows)' };
+    ['fee', 'ship', 'ret'].forEach(t => { out[TBL[t]] = RATES[t].map(r => cleanRow(t, r)); });
+    download(`visutra-rate-cards-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(out, null, 2), 'application/json');
+  };
+  $('rtImport').onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    try {
+      const data = JSON.parse(await f.text());
+      let added = 0, updated = 0;
+      for (const t of ['fee', 'ship', 'ret']) {
+        const rows = data[TBL[t]]; if (!Array.isArray(rows)) continue;
+        for (const raw of rows) {
+          const row = Object.assign(cleanRow(t, raw), { user_id: ADMIN_MODE ? null : USER.uid });
+          const k = E.rowKey(TBL[t], row);
+          const same = RAW[t].find(x => (ADMIN_MODE ? !x.user_id : x.user_id) && E.rowKey(TBL[t], x) === k);
+          if (same) { await q(SB.from(TBL[t]).update(row).eq('id', same.id)); updated++; }
+          else { await q(SB.from(TBL[t]).insert(row)); added++; }
+        }
+      }
+      await loadRates(); renderRates(); if (LAST) calculate(false);
+      toast(`Imported: ${added} added, ${updated} updated${ADMIN_MODE ? ' (global defaults)' : ''}.`);
+    } catch (err) { toast('Import failed: ' + err.message, true); }
+  };
+  ['rtTable', 'rtPlat', 'rtUnverified'].forEach(id => $(id).addEventListener('change', renderRates));
+  $('rtSearch').addEventListener('input', renderRates);
+  $('adminMode').addEventListener('change', e => {
+    ADMIN_MODE = e.target.checked && IS_ADMIN;
+    if (ADMIN_MODE) toast('Admin mode: edits change the GLOBAL defaults for every user.', true);
+    renderRates(); renderSettingsScope();
+  });
+
+  /* =================== SETTINGS =================== */
+  const TOGGLES = [
+    { p: 'amazon', rule: 'forward_lost', applies: 'rto', label: 'Amazon RTO: forward shipping is reimbursed', invert: true },
+    { p: 'flipkart', rule: 'forward_lost', applies: 'rto', label: 'Flipkart RTO: forward shipping is lost' },
+    { p: 'meesho', rule: 'forward_lost', applies: 'return', label: 'Meesho return: forward shipping is lost' },
+    { p: 'meesho', rule: 'forward_lost', applies: 'rto', label: 'Meesho RTO: forward shipping is lost' }
+  ];
+  function myOrGlobalSettings(p) {
+    const mine = RAW.set.find(r => r.platform === p && r.user_id === USER.uid);
+    const glob = RAW.set.find(r => r.platform === p && !r.user_id);
+    return ADMIN_MODE ? (glob || {}) : Object.assign({}, glob || {}, mine || {});
+  }
+  function renderSettingsScope() { $('setScope').innerHTML = ADMIN_MODE ? '<span class="ps-pill admin">editing GLOBAL defaults</span>' : ''; if (!$('tab-settings').classList.contains('hidden')) renderSettings(); }
+  function renderSettings() {
+    const c = myOrGlobalSettings('common'), a = myOrGlobalSettings('amazon'), f = myOrGlobalSettings('flipkart'), m = myOrGlobalSettings('meesho');
+    const mix = c.zone_mix || { local: 10, regional: 30, national: 60 };
+    const sel = (id, opts, v) => `<select id="${id}">${opts.map(o => { const [val, lab] = Array.isArray(o) ? o : [o, nice(o)]; return `<option value="${val}"${String(v) === String(val) ? ' selected' : ''}>${lab}</option>`; }).join('')}</select>`;
+    const numF = (id, label, v, step) => `<div class="field"><label for="${id}">${label}</label><input id="${id}" type="number" step="${step || 'any'}" value="${v ?? ''}"></div>`;
+    const chk = (id, label, v) => `<div class="field"><label class="chk"><input type="checkbox" id="${id}"${v ? ' checked' : ''}> ${label}</label></div>`;
+    const ruleOn = tg => { const r = RATES.ret.find(x => x.platform === tg.p && x.rule_type === tg.rule && x.applies_to === tg.applies); const lost = r ? E.num(r.pct, 100) > 0 : true; return tg.invert ? !lost : lost; };
+    $('settingsForm').innerHTML = `
+      <h3 style="font-family:var(--display);font-size:15px;margin:6px 0 8px">All platforms</h3>
+      <div class="ps-grid">
+        <div class="field"><label for="sZoneMode">Zone</label>${sel('sZoneMode', [['national', 'National (default)'], ['mix', 'Weighted mix']], c.zone_mode || 'national')}</div>
+        ${numF('sMixL', 'Mix: local %', mix.local, 1)}${numF('sMixR', 'Mix: regional %', mix.regional, 1)}${numF('sMixN', 'Mix: national %', mix.national, 1)}
+        ${numF('sDivisor', 'Volumetric divisor', c.divisor ?? 5000, 1)}
+        ${numF('sMinMargin', 'Minimum margin % (alerts)', c.min_margin ?? 15, 0.5)}
+        <div class="field"><label for="sRounding">Price ending</label>${sel('sRounding', [['x9', '₹x9 (e.g. 229)'], ['x99', '₹x99 (e.g. 299)'], ['none', 'none (whole ₹)']], c.rounding || 'x9')}</div>
+        ${numF('sBuffer', 'Safety buffer % (added to return %)', c.safety_buffer_pct ?? 0, 0.5)}
+        ${numF('sCod', 'COD share % (Flipkart collection)', c.cod_share ?? 50, 1)}
+        ${chk('sItc', 'I claim ITC on marketplace fees (GST shown, not counted as cost)', c.itc_on_fees)}
+      </div>
+      <div class="ps-set-grid" style="margin-top:16px">
+        <div class="card"><h3 style="font-family:var(--display);font-size:15px;margin:0 0 8px">Amazon</h3>
+          <div class="field"><label for="aChannel">Channel</label>${sel('aChannel', CHANNELS.amazon, a.channel || 'easy_ship')}</div>
+          <div class="field"><label for="aStep">STEP level (refund fee)</label>${sel('aStep', [['basic', 'Basic'], ['standard', 'Standard'], ['advanced', 'Advanced / Premium']], a.step_level || 'standard')}</div>
+          ${numF('aSelf', 'Self Ship: my courier cost ₹/order', a.self_ship_cost ?? 0, 0.5)}
+          ${numF('aDivisor', 'Divisor (blank = all-platform value)', a.divisor, 1)}
+          ${chk('aCap', 'Cap billable weight at 1.5 × dead', a.weight_cap)}</div>
+        <div class="card"><h3 style="font-family:var(--display);font-size:15px;margin:0 0 8px">Flipkart</h3>
+          <div class="field"><label for="fkChannel">Channel</label>${sel('fkChannel', CHANNELS.flipkart, f.channel || 'standard')}</div>
+          <div class="field"><label for="fkTier">Seller tier</label>${sel('fkTier', TIERS.flipkart, f.tier || 'silver')}</div>
+          ${numF('fkCod', 'COD share % (blank = all-platform value)', f.cod_share, 1)}
+          ${numF('fkDivisor', 'Divisor (blank = all-platform value)', f.divisor, 1)}
+          ${chk('fkCap', 'Cap billable weight at 1.5 × dead', f.weight_cap)}</div>
+        <div class="card"><h3 style="font-family:var(--display);font-size:15px;margin:0 0 8px">Meesho</h3>
+          ${numF('msDivisor', 'Divisor (blank = all-platform value)', m.divisor, 1)}
+          ${chk('msCap', 'Cap billable weight at 1.5 × dead', m.weight_cap)}</div>
+      </div>
+      <h3 style="font-family:var(--display);font-size:15px;margin:18px 0 8px">Return &amp; RTO toggles</h3>
+      <div class="ps-grid">${TOGGLES.map((tg, k) => `<div class="field wide"><label class="chk"><input type="checkbox" data-tg="${k}"${ruleOn(tg) ? ' checked' : ''}> ${tg.label}</label></div>`).join('')}</div>
+      <p class="sub">These switch the matching rows in Rate Cards → Return &amp; RTO rules (saved straight away). Everything else — fee reversals, refund fee, reverse shipping — is edited there.</p>`;
+    $('settingsForm').querySelectorAll('input[data-tg]').forEach(el => el.addEventListener('change', async () => {
+      const tg = TOGGLES[+el.dataset.tg];
+      const lost = tg.invert ? !el.checked : el.checked;
+      let r = RATES.ret.find(x => x.platform === tg.p && x.rule_type === tg.rule && x.applies_to === tg.applies);
+      try {
+        if (r) await saveCell('ret', r.id, 'pct', lost ? 100 : 0);
+        else {
+          const ins = await q(SB.from('return_rules').insert({ user_id: ADMIN_MODE ? null : USER.uid, platform: tg.p, rule_type: tg.rule, applies_to: tg.applies, pct: lost ? 100 : 0, source: 'settings toggle', verified: false }).select().single());
+          RAW.ret.push(ins); remerge(); if (LAST) calculate(false);
+        }
+        toast('Saved.');
+      } catch (err) { toast('Could not save: ' + err.message, true); }
+    }));
+  }
+  async function saveSettings() {
+    const v = id => $(id).value, nn = id => ($(id).value === '' ? null : n($(id).value)), ck = id => $(id).checked;
+    const uid = ADMIN_MODE ? null : USER.uid;
+    const mixSum = (n(v('sMixL'), 0) + n(v('sMixR'), 0) + n(v('sMixN'), 0));
+    if (v('sZoneMode') === 'mix' && Math.abs(mixSum - 100) > 0.5) return toast(`Zone mix adds up to ${mixSum}% — make it 100%.`, true);
+    const rows = [
+      { user_id: uid, platform: 'common', zone_mode: v('sZoneMode'), zone_mix: { local: n(v('sMixL'), 0), regional: n(v('sMixR'), 0), national: n(v('sMixN'), 0) },
+        divisor: nn('sDivisor'), min_margin: nn('sMinMargin'), rounding: v('sRounding'), safety_buffer_pct: nn('sBuffer'), cod_share: nn('sCod'), itc_on_fees: ck('sItc') },
+      { user_id: uid, platform: 'amazon', channel: v('aChannel'), step_level: v('aStep'), self_ship_cost: nn('aSelf'), divisor: nn('aDivisor'), weight_cap: ck('aCap') },
+      { user_id: uid, platform: 'flipkart', channel: v('fkChannel'), tier: v('fkTier'), cod_share: nn('fkCod'), divisor: nn('fkDivisor'), weight_cap: ck('fkCap') },
+      { user_id: uid, platform: 'meesho', channel: 'standard', divisor: nn('msDivisor'), weight_cap: ck('msCap') }
+    ];
+    try {
+      await q(SB.from('platform_settings').upsert(rows, { onConflict: 'user_id,platform' }));
+      RAW.set = await q(SB.from('platform_settings').select('*'));
+      remerge(); if (LAST) calculate(false);
+      toast(ADMIN_MODE ? 'Global default settings saved.' : 'Settings saved.');
+    } catch (err) { toast('Could not save settings: ' + err.message, true); }
+  }
+  $('setSave').onclick = saveSettings;
+  $('setReset').onclick = async () => {
+    if (ADMIN_MODE) return toast('Turn admin mode off to reset your own settings.', true);
+    if (!confirm('Remove your own settings and use VISUTRA defaults?')) return;
+    try { await q(SB.from('platform_settings').delete().eq('user_id', USER.uid)); RAW.set = await q(SB.from('platform_settings').select('*')); remerge(); renderSettings(); if (LAST) calculate(false); toast('Back to defaults.'); }
+    catch (err) { toast('Could not reset: ' + err.message, true); }
+  };
+})();
+
+</script>
+</body>
+</html>
