@@ -319,6 +319,16 @@
     if(/LOST|MISSING|DAMAG|STOLEN|UNTRACE/.test(s)) return 'sold';
     return 'return';
   }
+  /* Which kind of return a returned row is (only called for rows reconStatusKind() calls 'return'):
+       'rto'    — never delivered: RTO / courier return / undelivered / rejected at the door
+       'return' — delivered, then sent back by the customer (customer return)
+     extra = an optional "Return Type" column (Flipkart: courier_return / customer_return). */
+  function reconReturnType(status, extra){
+    const s = (String(status == null ? '' : status) + ' ' + String(extra == null ? '' : extra)).toUpperCase();
+    if(/CUSTOMER[_ ]?RETURN/.test(s)) return 'return';
+    if(/RTO|COURIER[_ ]?RETURN|UNDELIVER|NOT[_ ]?DELIVER|REJECT/.test(s)) return 'rto';
+    return 'return';
+  }
   /* One order can appear on several rows of a Meesho payment file (e.g. an
      advance "Shipped" payment row and a later "Return" adjustment row, or a
      "Return" row plus a blank-status row). Counting each row would count
@@ -436,9 +446,9 @@
         if(orderId && mk) held.push({ marketplace: mk, sku: raw, orderId, qty, isReturn: false, money: money || null });
         else { const e = entry(raw, mk); e.orders += qty; e.stockOut += qty; }
       },
-      ret(raw, qty, mk, orderId, money){
+      ret(raw, qty, mk, orderId, money, retType){
         if(!raw) return;
-        if(orderId && mk) held.push({ marketplace: mk, sku: raw, orderId, qty, isReturn: true, money: money || null });
+        if(orderId && mk) held.push({ marketplace: mk, sku: raw, orderId, qty, isReturn: true, retType: retType || 'return', money: money || null });
         else { const e = entry(raw, mk); e.orders += qty; e.returns += qty; e.nettedNoKey += qty; }
       },
       cancel(raw, qty, mk){ if(raw) entry(raw, mk).cancelled += qty; },
@@ -463,7 +473,7 @@
               else { e.netted += r.qty; if(r.key) e.linkedRows.push(r); }
             }
             // every order line with an order ID is kept for the profit calculation
-            if(r.key) e.rows.push({ key: r.key, marketplace: r.marketplace, sku: r.sku, orderId: r.orderId, qty: r.qty, isReturn: r.isReturn, status: r.status, money: r.money });
+            if(r.key) e.rows.push({ key: r.key, marketplace: r.marketplace, sku: r.sku, orderId: r.orderId, qty: r.qty, isReturn: r.isReturn, retType: r.isReturn ? (r.retType || 'return') : '', status: r.status, money: r.money });
           });
         }
         // returns / RTO rows with no order ID can't be matched to an earlier deduction
@@ -505,7 +515,22 @@
     await mapLimit(refs.map((r, i) => i), 12, async i => { out[i] = await refs[i].get(); });
     return out;
   }
-  // lines: [{ key, qty, isReturn, settle, gstRate, mappingId, productName, marketplace, sku, orderId, costUnit }]
+  /* Totals per month / product / platform / state. returnUnits = ALL returned units; split into
+     custReturnUnits (customer returns), rtoUnits (RTO) and unknownReturnUnits (recorded before the type was kept). */
+  const blankTotals = () => ({ soldUnits: 0, returnUnits: 0, custReturnUnits: 0, rtoUnits: 0, unknownReturnUnits: 0,
+    revenue: 0, cogs: 0, profit: 0, returnCharges: 0, custReturnCharges: 0, rtoCharges: 0, unknownReturnCharges: 0 });
+  function addLine(x, r){
+    const ch = r.returnCharge || 0;
+    if(r.kind === 'sold') x.soldUnits += r.qty;
+    else {
+      x.returnUnits += r.qty;
+      if(r.retType === 'rto'){ x.rtoUnits += r.qty; x.rtoCharges += ch; }
+      else if(r.retType === 'return'){ x.custReturnUnits += r.qty; x.custReturnCharges += ch; }
+      else { x.unknownReturnUnits += r.qty; x.unknownReturnCharges += ch; }
+    }
+    x.revenue += r.revenue; x.cogs += r.cogs; x.profit += r.profit; x.returnCharges += ch;
+  }
+  // lines: [{ key, qty, isReturn, retType ('rto' | 'return'), settle, gstRate, mappingId, productName, marketplace, sku, orderId, costUnit }]
   // opts : { removeGst (default true), defaultGst (default 5) }   — read-only: nothing is written here.
   async function computeProfit(uid, side, month, lines, opts){
     opts = opts || {};
@@ -521,12 +546,18 @@
     ]);
     const mark = {};                                           // in-memory view of the markers, updated as lines are taken
     uniqKeys.forEach((k, i) => { mark[k] = markSnaps[i].exists ? JSON.parse(JSON.stringify(markSnaps[i].data())) : {}; });
-    const rows = [], touched = {}; let already = 0;
+    const rows = [], touched = {}, patch = []; let already = 0;
     // sold rows first so a return of the same order in the same file sees its cost
     const order = money.map((l, i) => i).sort((a, b) => (money[a].isReturn ? 1 : 0) - (money[b].isReturn ? 1 : 0));
     order.forEach(i => {
       const l = money[i], id = ids[i], m = mark[l.key];
-      if(docSnaps[i].exists) { already++; return; }
+      if(docSnaps[i].exists) {
+        already++;
+        // recorded before return types were kept → fill in RTO / customer return now (nothing else changes)
+        const old = docSnaps[i].data();
+        if(l.isReturn && l.retType && old.kind === 'return' && !old.retType) patch.push({ id, month, retType: l.retType });
+        return;
+      }
       const g = Number.isFinite(l.gstRate) && l.gstRate >= 0 ? l.gstRate : defG;
       const revenue = r2(gstOn ? l.settle / (1 + g / 100) : l.settle);
       let cogs = 0, returnCharge = 0;
@@ -542,33 +573,30 @@
       }
       touched[l.key] = true;
       rows.push({ id, month, key: l.key, marketplace: l.marketplace || '', sku: l.sku || '', orderId: l.orderId || '', mappingId: l.mappingId || '',
-        productName: l.productName || '', qty: l.qty, kind: l.isReturn ? 'return' : 'sold', settle: r2(l.settle), gstRate: g, gstRemoved: gstOn,
+        productName: l.productName || '', qty: l.qty, kind: l.isReturn ? 'return' : 'sold', retType: l.isReturn ? (l.retType || '') : '', settle: r2(l.settle), gstRate: g, gstRemoved: gstOn,
         state: l.state || '', revenue, costUnit: r2(l.costUnit || 0), cogs, returnCharge, profit: r2(revenue - cogs) });
     });
-    const T = { soldUnits: 0, returnUnits: 0, revenue: 0, cogs: 0, profit: 0, returnCharges: 0 };
-    rows.forEach(r => { if(r.kind === 'sold') T.soldUnits += r.qty; else T.returnUnits += r.qty; T.revenue += r.revenue; T.cogs += r.cogs; T.profit += r.profit; T.returnCharges += r.returnCharge || 0; });
+    const T = blankTotals();
+    rows.forEach(r => addLine(T, r));
     Object.keys(T).forEach(k => { T[k] = r2(T[k]); });
-    return { rows, already, noMoney, totals: T, markers: Object.keys(touched).map(k => ({ key: k, data: mark[k] })) };
+    return { rows, already, noMoney, patch, totals: T, markers: Object.keys(touched).map(k => ({ key: k, data: mark[k] })) };
   }
   async function rebuildMonth(uid, side, month){
     const c = PCOL(side);
     const snap = await u(uid).collection(c.rows).where('month', '==', month).get();
-    const blank = () => ({ soldUnits: 0, returnUnits: 0, revenue: 0, cogs: 0, profit: 0, returnCharges: 0 });
+    const blank = blankTotals;
     const M = Object.assign({ month, orderLines: 0, byProduct: {}, byPlatform: {}, byState: {} }, blank());
     snap.docs.forEach(d => {
-      const r = d.data(), sold = r.kind === 'sold';
+      const r = d.data();
       M.orderLines++;
       const pk = r.mappingId || ('n_' + String(r.productName || r.sku).toLowerCase().replace(/[^a-z0-9]+/g, '_'));
       const P = M.byProduct[pk] = M.byProduct[pk] || Object.assign({ name: r.productName || r.sku }, blank());
       const K = M.byPlatform[r.marketplace || 'OTHER'] = M.byPlatform[r.marketplace || 'OTHER'] || blank();
       const sk = r.state || 'Unknown';
       const S = M.byState[sk] = M.byState[sk] || blank();
-      [M, P, K, S].forEach(x => {
-        if(sold) x.soldUnits += r.qty; else x.returnUnits += r.qty;
-        x.revenue += r.revenue; x.cogs += r.cogs; x.profit += r.profit; x.returnCharges += r.returnCharge || 0;
-      });
+      [M, P, K, S].forEach(x => addLine(x, r));
     });
-    const fin = x => { ['revenue', 'cogs', 'profit', 'returnCharges'].forEach(k => { x[k] = r2(x[k]); }); x.margin = x.revenue > 0 ? Math.round(x.profit / x.revenue * 1000) / 10 : 0; };
+    const fin = x => { ['revenue', 'cogs', 'profit', 'returnCharges', 'custReturnCharges', 'rtoCharges', 'unknownReturnCharges'].forEach(k => { x[k] = r2(x[k]); }); x.margin = x.revenue > 0 ? Math.round(x.profit / x.revenue * 1000) / 10 : 0; };
     fin(M); Object.values(M.byProduct).forEach(fin); Object.values(M.byPlatform).forEach(fin); Object.values(M.byState).forEach(fin);
     M.updatedAt = FV().serverTimestamp();
     await u(uid).collection(c.months).doc(month).set(M);
@@ -616,8 +644,16 @@
       res.markers.slice(i, i + 400).forEach(m => batch.set(u(uid).collection(c.mark).doc(m.key), m.data, { merge: true }));
       await batch.commit();
     }
-    const month$ = res.rows.length ? await rebuildMonth(uid, side, month) : null;
-    return { ...res, month: month$ };
+    for(let i = 0; i < res.patch.length; i += 400){
+      const batch = db.batch();
+      res.patch.slice(i, i + 400).forEach(p => batch.update(u(uid).collection(c.rows).doc(p.id), { retType: p.retType }));
+      await batch.commit();
+    }
+    const months = new Set(res.patch.map(p => p.month));
+    if(res.rows.length) months.add(month);
+    let month$ = null;
+    for(const mo of months){ const M = await rebuildMonth(uid, side, mo); if(mo === month) month$ = M; }
+    return { ...res, month: month$, typed: res.patch.length };
   }
   /* Cost per unit (ex-GST) of each stock product, best source first:
        manual   — costPrice typed on the product (Buyer SKU Master / the reconciliation table)
@@ -781,5 +817,5 @@
     });
   }
 
-  global.VLS = { pkgForPlatform, reconAggregator, reconStatusKind, reconStatusRank, collapseReconRows, SELLER_Q, BUYER_Q, today, mapLimit, savePrintRecord, lastPrintRecord, undoPrint, linkReconRows, markReconRows, reorderRows, daysAgo, usagePerItem, reorderTableHtml, logSize, adjustSize, sellerProductOnce, buyerProductOnce, packingDone, packingOnce, queueDocId, queueUnmapped, settleQueued, sellerReturnOnce, computeProfit, recordProfit, rebuildMonth, enrichStates, unitCosts, captureOrders, capturedStates, applyCapturedStates, captureCount, clearCaptures };
+  global.VLS = { pkgForPlatform, reconAggregator, reconStatusKind, reconReturnType, reconStatusRank, collapseReconRows, SELLER_Q, BUYER_Q, today, mapLimit, savePrintRecord, lastPrintRecord, undoPrint, linkReconRows, markReconRows, reorderRows, daysAgo, usagePerItem, reorderTableHtml, logSize, adjustSize, sellerProductOnce, buyerProductOnce, packingDone, packingOnce, queueDocId, queueUnmapped, settleQueued, sellerReturnOnce, computeProfit, recordProfit, rebuildMonth, enrichStates, unitCosts, captureOrders, capturedStates, applyCapturedStates, captureCount, clearCaptures };
 })(window);

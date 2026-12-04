@@ -1043,6 +1043,7 @@ async function aggregateStockUpload(){
       });
       // Meesho lists some orders twice (payment + later adjustment) — one row per order.
       const rows = mk === 'MEESHO' ? VLS.collapseReconRows(s.rows, orderIdx, statusIdx, skuIdx) : s.rows;
+      const rtIdx = (s.headers || []).findIndex(h => /^\s*return[ _]?type\s*$/i.test(String(h == null ? '' : h)));   // optional "Return Type" column
       rows.forEach(row => {
         const sku = String(row[skuIdx] ?? '').trim();
         if(!sku) return;
@@ -1054,7 +1055,7 @@ async function aggregateStockUpload(){
         // DELIVERED / EXCHANGED / LOST = order sold, CANCELLED = not counted, RTO / RETURN = returned
         const kind = VLS.reconStatusKind(String(row[statusIdx] ?? '').trim());
         if(kind === 'sold') A.sold(sku, qty, mk, orderId, money);
-        else if(kind === 'return') A.ret(sku, qty, mk, orderId, money);
+        else if(kind === 'return') A.ret(sku, qty, mk, orderId, money, VLS.reconReturnType(String(row[statusIdx] ?? ''), rtIdx >= 0 ? row[rtIdx] : ''));   // RTO or customer return
         else if(kind === 'cancel') A.cancel(sku, qty);
       });
     } else {
@@ -1135,7 +1136,7 @@ async function applyStockUpload(){
     (row.rows || []).forEach(x => {
       if(x.money == null) return;
       if(!(cost.cost > 0)){ noCostLines++; return; }
-      profitLines.push({ key: x.key, qty: x.qty, isReturn: x.isReturn, settle: x.money.settle, gstRate: x.money.gst, mappingId: productId, productName: product.name,
+      profitLines.push({ key: x.key, qty: x.qty, isReturn: x.isReturn, retType: x.retType || '', settle: x.money.settle, gstRate: x.money.gst, mappingId: productId, productName: product.name,
         marketplace: x.marketplace, sku: x.sku, orderId: x.orderId, costUnit: cost.cost });
     });
     applied++;

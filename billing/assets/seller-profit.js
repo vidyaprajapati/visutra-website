@@ -66,7 +66,7 @@ function spRenderReport(){
   const desc = all.slice().reverse();
   spEl('spMonthsTable').innerHTML = desc.map(m => `<tr><td data-sort="${esc(m.month)}-01"><b>${esc(spMonthLabel(m.month))}</b></td>
       <td>${m.streams.buyers.soldUnits}</td><td style="${spCol(m.streams.buyers.profit)}">${spInr(m.streams.buyers.profit)}</td>
-      <td>${m.streams.ecommerce.soldUnits}</td><td>${m.streams.ecommerce.returnUnits}</td><td>${spInr(m.streams.ecommerce.returnCharges)}</td><td style="${spCol(m.streams.ecommerce.profit)}">${spInr(m.streams.ecommerce.profit)}</td>
+      <td>${m.streams.ecommerce.soldUnits}</td><td data-sort="${m.streams.ecommerce.returnUnits}">${VPT.returnSplitHtml(m.streams.ecommerce)}</td><td>${spInr(m.streams.ecommerce.returnCharges)}</td><td style="${spCol(m.streams.ecommerce.profit)}">${spInr(m.streams.ecommerce.profit)}</td>
       <td>${spInr(m.revenue)}</td><td style="${spCol(m.profit)}"><b>${spInr(m.profit)}</b></td><td>${m.margin}%</td></tr>`).join('')
     || '<tr><td colspan="10" style="color:var(--muted)">No sales yet — raise an invoice, or upload your e-commerce payment files above.</td></tr>';
   const T = all.reduce((a, m) => ({ rev: a.rev + m.revenue, cogs: a.cogs + m.cogs, profit: a.profit + m.profit, b: a.b + m.streams.buyers.profit, e: a.e + m.streams.ecommerce.profit, rc: a.rc + m.returnCharges }), { rev: 0, cogs: 0, profit: 0, b: 0, e: 0, rc: 0 });
@@ -87,13 +87,13 @@ function spRenderReport(){
   const ms = VPT.monthsInRange(VPT.mergeStreams(spInvMonths, spEcomMonths, include), fromEl.value, toEl.value);
   const both = VPT.monthsInRange(all, fromEl.value, toEl.value), labels = ms.map(m => spMonthShort(m.month));
   spEl('spChSales').innerHTML = VPT.barChartSvg({ title: 'Monthly units sold and returned', labels, fmt: VPT.unitsFmt, series: [
-    { name: 'Units sold', values: ms.map(m => m.soldUnits), color: '#2E4374' }, { name: 'Returned / RTO units', values: ms.map(m => m.returnUnits), color: '#D97706' }] });
+    { name: 'Units sold', values: ms.map(m => m.soldUnits), color: '#2E4374' }].concat(VPT.returnSeries(ms, 'units')) });
   spEl('spChMoney').innerHTML = VPT.barChartSvg({ title: 'Monthly revenue and profit', labels, fmt: VPT.inrShort, series: [
     { name: 'Revenue (ex-GST)', values: ms.map(m => m.revenue), color: '#E0531A' }, { name: 'Profit', values: ms.map(m => m.profit), color: '#16A34A', negColor: '#DC2626' }] });
   spEl('spChStreams').innerHTML = VPT.barChartSvg({ title: 'Profit by source', labels: both.map(m => spMonthShort(m.month)), fmt: VPT.inrShort, series: [
     { name: 'Sales to buyers', values: both.map(m => m.streams.buyers.profit), color: '#2E4374', negColor: '#DC2626' }, { name: 'E-commerce', values: both.map(m => m.streams.ecommerce.profit), color: '#0E9F8E', negColor: '#DC2626' }] });
-  spEl('spChReturns').innerHTML = VPT.barChartSvg({ title: 'Monthly returned units', labels, fmt: VPT.unitsFmt, series: [{ name: 'Returned / RTO units', values: ms.map(m => m.returnUnits), color: '#D97706' }] });
-  spEl('spChCharges').innerHTML = VPT.barChartSvg({ title: 'Monthly return charges', labels, fmt: VPT.inrShort, series: [{ name: 'Return charges', values: ms.map(m => m.returnCharges || 0), color: '#DC2626' }] });
+  spEl('spChReturns').innerHTML = VPT.barChartSvg({ title: 'Monthly customer returns and RTO', labels, fmt: VPT.unitsFmt, series: VPT.returnSeries(ms, 'units') });
+  spEl('spChCharges').innerHTML = VPT.barChartSvg({ title: 'Monthly return charges', labels, fmt: VPT.inrShort, series: VPT.returnSeries(ms, 'charges') });
   const states = VPT.sumStates(ms), top = (key, n) => VPT.topWithOther(states, n || 12, key), rows = (list, key, note) => list.map(r => ({ label: r.state, value: r[key], note: note(r) }));
   spEl('spChStateSales').innerHTML = VPT.hBarChartSvg({ title: 'State-wise units sold', color: '#2E4374', rows: rows(top('soldUnits'), 'soldUnits', r => VPT.inrShort(r.revenue)) });
   spEl('spChStateProfit').innerHTML = VPT.hBarChartSvg({ title: 'State-wise profit', color: '#16A34A', negColor: '#DC2626', fmt: VPT.inrShort, rows: rows(top('profit'), 'profit', r => r.margin + '% margin') });
@@ -216,7 +216,7 @@ function spProfitLines(){
     if(!shipmentIdFromText(String(o.orderId), o.platform)){ noKey++; return; }
     const skuKey = o.platform + '|' + o.sku.toLowerCase(), pid = spMap[skuKey] || '', p = pid ? productsCache.find(x => x.id === pid) : null;
     if(!byMonth.has(o.month)) byMonth.set(o.month, []);
-    byMonth.get(o.month).push({ key: labelKey(o.platform, o.sku, String(o.orderId)), qty: o.qty, isReturn: o.kind === 'return', settle: o.settle, gstRate: o.gst,
+    byMonth.get(o.month).push({ key: labelKey(o.platform, o.sku, String(o.orderId)), qty: o.qty, isReturn: o.kind === 'return', retType: o.retType || '', settle: o.settle, gstRate: o.gst,
       mappingId: pid, productName: p ? p.name : o.sku, marketplace: o.platform, sku: o.sku, orderId: o.orderId, state: o.state, costUnit: spLineCost(skuKey, o) });
   });
   return { byMonth, noKey, undated };

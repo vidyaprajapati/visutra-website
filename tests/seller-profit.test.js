@@ -76,7 +76,7 @@ test('e-commerce: payment files → profit by month with return charges and stat
   assert.deepEqual([mar.soldUnits, mar.returnUnits, mar.revenue, mar.cogs, mar.profit, mar.returnCharges], [2, 1, 300.95, 180, 120.95, 19.05]);
   assert.deepEqual([apr.soldUnits, apr.revenue, apr.cogs, apr.profit], [2, 255.24, 180, 75.24]);
   // the combined month table
-  assert.deepEqual(rowFor(pg, 'spMonthsTable', 'March 2026'), ['March 2026', '9', '₹560.00', '2', '1', '₹19.05', '₹120.95', '₹1,500.95', '₹680.95', '45.4%']);
+  assert.deepEqual(rowFor(pg, 'spMonthsTable', 'March 2026'), ['March 2026', '9', '₹560.00', '2', '1 (1 RTO)', '₹19.05', '₹120.95', '₹1,500.95', '₹680.95', '45.4%']);
   assert.deepEqual(rowFor(pg, 'spMonthsTable', 'April 2026'), ['April 2026', '0', '₹0.00', '2', '0', '₹0.00', '₹75.24', '₹255.24', '₹75.24', '29.5%']);
   // stock and reconciliation markers are NOT touched
   assert.equal((await read(U + '/products/' + P1)).stock, 500);
@@ -104,19 +104,19 @@ test('graphs: monthly selling / money / returns / charges, profit by source, pro
   const pg = await open();
   await upload(pg, [PAY(), ORD()]);
   const h = id => pg.$(id).innerHTML;
-  assert.match(h('spChSales'), /Mar 2026 — Units sold: 11/); assert.match(h('spChSales'), /Mar 2026 — Returned \/ RTO units: 1/);
+  assert.match(h('spChSales'), /Mar 2026 — Units sold: 11/); assert.match(h('spChSales'), /Mar 2026 — RTO: 1/);
   assert.match(h('spChMoney'), /Mar 2026 — Profit: ₹681/);
   assert.match(h('spChStreams'), /Mar 2026 — Sales to buyers: ₹560/); assert.match(h('spChStreams'), /Mar 2026 — E-commerce: ₹121/);
-  assert.match(h('spChCharges'), /Mar 2026 — Return charges: ₹19/);
+  assert.match(h('spChCharges'), /Mar 2026 — RTO charges: ₹19/);
   assert.match(h('spChProduct'), /Washing Machine Cover/); assert.match(h('spChBuyers'), /Raj Traders: ₹860/); assert.match(h('spChBuyers'), /Mumbai Mart: ₹400/);
   assert.deepEqual(rowFor(pg, 'spBuyersTable', 'Raj Traders'), ['Raj Traders', '12', '₹1,750.00', '₹890.00', '₹860.00', '49.1%'].map((v, i) => i === 3 ? v : v).slice(0, 6));
   // only sales to buyers
   pg.$('spStream').value = 'buyers'; pg.w.spRenderReport();
-  assert.match(h('spChSales'), /Mar 2026 — Units sold: 9/); assert.ok(!/Returned \/ RTO units: [1-9]/.test(h('spChSales')));
+  assert.match(h('spChSales'), /Mar 2026 — Units sold: 9/); assert.ok(!/(RTO|Customer returns): [1-9]/.test(h('spChSales')));
   assert.equal(rowFor(pg, 'spStatesTable', 'Maharashtra')[6], '₹400.00');
   // only e-commerce
   pg.$('spStream').value = 'ecommerce'; pg.w.spRenderReport();
-  assert.match(h('spChSales'), /Mar 2026 — Units sold: 2/); assert.match(h('spChSales'), /Mar 2026 — Returned \/ RTO units: 1/);
+  assert.match(h('spChSales'), /Mar 2026 — Units sold: 2/); assert.match(h('spChSales'), /Mar 2026 — RTO: 1/);
   assert.ok(!rowFor(pg, 'spBuyersTable', 'Raj Traders'), 'no invoice buyers in the e-commerce view');
   // month range: April only
   pg.$('spStream').value = 'all'; pg.$('spFrom').value = '2026-04'; pg.w.spRenderReport();

@@ -36,7 +36,16 @@ test.before(async () => {
   await pool.query("update public.account_approvals set status='APPROVED' where uid = any($1::uuid[])", [[A.uid, B.uid, ADMIN.uid]]);
   await pool.query('insert into public.store_admins(email) values($1) on conflict do nothing', [ADMIN.email]);
 });
-test.after(() => pool.end());
+// Clean up: these tables point at auth.users, which later test files empty with TRUNCATE.
+test.after(async () => {
+  await pool.query(`drop table if exists public.sku_cost_history, public.sku_platform, public.sku_master, public.platform_settings,
+    public.return_rules, public.ship_rates, public.fee_rules cascade;
+    drop function if exists public.ps_check_sku_owner() cascade; drop function if exists public.ps_touch() cascade;
+    delete from public.store_admins where email = '${ADMIN.email}';
+    delete from public.account_approvals where uid = any('{${A.uid},${B.uid},${ADMIN.uid}}'::uuid[]);
+    delete from auth.users where id = any('{${A.uid},${B.uid},${ADMIN.uid}}'::uuid[]);`);
+  await pool.end();
+});
 
 test('seed data loads once, every row has a source, and re-running does not duplicate', async () => {
   const r = await pool.query(`select (select count(*) from fee_rules where user_id is null) f, (select count(*) from ship_rates where user_id is null) s,

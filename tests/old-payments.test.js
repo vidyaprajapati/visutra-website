@@ -56,7 +56,7 @@ test('old payment data: each order lands in ITS OWN month, with return charges a
   // it shows in Monthly Profit
   const rows = [...pg.$('profitMonthsTable').rows].map(r => [...r.cells].map(c => c.textContent.trim()));
   assert.deepEqual(rows[0], ['April 2026', '2', '0', '₹0.00', '₹255.24', '₹200.00', '₹55.24', '21.6%']);
-  assert.deepEqual(rows[1], ['March 2026', '2', '1', '₹19.05', '₹300.95', '₹200.00', '₹100.95', '33.5%']);
+  assert.deepEqual(rows[1], ['March 2026', '2', '1 (1 RTO)', '₹19.05', '₹300.95', '₹200.00', '₹100.95', '33.5%']);
 });
 
 test('uploading the same old files again changes nothing', async () => {
@@ -127,10 +127,10 @@ test('graphs: monthly selling / profit / returns, state-wise selling / profit / 
   await old(pg, [PAY(), ORD()]);
   const $ = id => pg.$(id).innerHTML;
   // monthly
-  assert.match($('chMonthlySales'), /Mar 2026 — Units sold: 2/); assert.match($('chMonthlySales'), /Mar 2026 — Returned \/ RTO units: 1/); assert.match($('chMonthlySales'), /Apr 2026 — Units sold: 2/);
+  assert.match($('chMonthlySales'), /Mar 2026 — Units sold: 2/); assert.match($('chMonthlySales'), /Mar 2026 — RTO: 1/); assert.match($('chMonthlySales'), /Mar 2026 — Customer returns: 0/); assert.match($('chMonthlySales'), /Apr 2026 — Units sold: 2/);
   assert.match($('chMonthlyMoney'), /Mar 2026 — Profit: ₹101/); assert.match($('chMonthlyMoney'), /Apr 2026 — Revenue \(ex-GST\): ₹255/);
-  assert.match($('chMonthlyReturns'), /Mar 2026 — Returned \/ RTO units: 1/);
-  assert.match($('chMonthlyCharges'), /Mar 2026 — Return charges: ₹19/);
+  assert.match($('chMonthlyReturns'), /Mar 2026 — RTO: 1/);
+  assert.match($('chMonthlyCharges'), /Mar 2026 — RTO charges: ₹19/);
   // state-wise
   assert.match($('chStateSales'), /Maharashtra: 2 · ₹320/); assert.match($('chStateSales'), /Unknown: 1/);
   assert.match($('chStateProfit'), /Maharashtra: ₹120/); assert.match($('chStateProfit'), /Karnataka: −₹5/); assert.match($('chStateProfit'), /fill="#DC2626"/, 'a loss is red');

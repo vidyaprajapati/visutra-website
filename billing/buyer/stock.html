@@ -198,10 +198,10 @@
       <div class="field"><label>From month</label><select id="profitFrom" onchange="renderProfitCharts()"></select></div>
       <div class="field"><label>To month</label><select id="profitTo" onchange="renderProfitCharts()"></select></div>
     </div>
-    <div class="pchart" style="border:1px solid var(--thread);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff"><b>Monthly selling</b> <span class="sub">— units sold and units returned / RTO</span><div id="chMonthlySales"></div></div>
+    <div class="pchart" style="border:1px solid var(--thread);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff"><b>Monthly selling</b> <span class="sub">— units sold, customer returns and RTO</span><div id="chMonthlySales"></div></div>
     <div class="pchart" style="border:1px solid var(--thread);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff"><b>Monthly revenue and profit</b> <span class="sub">— a month in the red shows below the line</span><div id="chMonthlyMoney"></div></div>
-    <div class="pchart" style="border:1px solid var(--thread);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff"><b>Monthly returns</b> <span class="sub">— units returned / RTO</span><div id="chMonthlyReturns"></div></div>
-    <div class="pchart" style="border:1px solid var(--thread);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff"><b>Monthly return charges</b> <span class="sub">— money lost on returned orders</span><div id="chMonthlyCharges"></div></div>
+    <div class="pchart" style="border:1px solid var(--thread);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff"><b>Monthly returns</b> <span class="sub">— customer returns vs RTO</span><div id="chMonthlyReturns"></div></div>
+    <div class="pchart" style="border:1px solid var(--thread);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff"><b>Monthly return charges</b> <span class="sub">— money lost on customer returns vs RTO</span><div id="chMonthlyCharges"></div></div>
     <div class="pchart" style="border:1px solid var(--thread);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff"><b>State-wise selling</b> <span class="sub">— units sold (revenue beside each bar)</span><div id="chStateSales"></div></div>
     <div class="pchart" style="border:1px solid var(--thread);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff"><b>State-wise profit</b><div id="chStateProfit"></div></div>
     <div class="pchart" style="border:1px solid var(--thread);border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff"><b>State-wise returns</b> <span class="sub">— units returned / RTO, and the share of that state's orders</span><div id="chStateReturns"></div></div>
@@ -814,6 +814,7 @@ async function aggregateStockUpload(){
       });
       // Meesho lists some orders twice (payment + later adjustment) — one row per order.
       const rows = mk === 'MEESHO' ? VLS.collapseReconRows(s.rows, orderIdx, statusIdx, skuIdx) : s.rows;
+      const rtIdx = (s.headers || []).findIndex(h => /^\s*return[ _]?type\s*$/i.test(String(h == null ? '' : h)));   // optional "Return Type" column
       rows.forEach(row => {
         const sku = String(row[skuIdx] ?? '').trim();
         if(!sku) return;
@@ -826,7 +827,7 @@ async function aggregateStockUpload(){
         // DELIVERED / EXCHANGED / LOST = order sold, CANCELLED = not counted, RTO / RETURN = returned
         const kind = VLS.reconStatusKind(String(row[statusIdx] ?? '').trim());
         if(kind === 'sold') A.sold(sku, qty, mk, orderId, money);
-        else if(kind === 'return') A.ret(sku, qty, mk, orderId, money);
+        else if(kind === 'return') A.ret(sku, qty, mk, orderId, money, VLS.reconReturnType(String(row[statusIdx] ?? ''), rtIdx >= 0 ? row[rtIdx] : ''));   // RTO or customer return
         else if(kind === 'cancel') A.cancel(sku, qty, mk);
       });
     } else {
@@ -1083,7 +1084,7 @@ async function applyStockUpload(){
     catch(err){ console.error('Could not mark reconciled orders:', err); }
     forcedTotal += row.forcedAdd || 0;
     const costKey = preCostKey.get(row.marketplace + '|' + row.rawKey) || mappingId;
-    (row.rows || []).forEach(x => profitLines.push({ key: x.key, qty: x.qty, isReturn: x.isReturn, settle: x.money ? x.money.settle : null,
+    (row.rows || []).forEach(x => profitLines.push({ key: x.key, qty: x.qty, isReturn: x.isReturn, retType: x.retType || '', settle: x.money ? x.money.settle : null,
       gstRate: x.money && x.money.gst != null ? x.money.gst : null, mappingId, productName: mapping.productName, marketplace: x.marketplace, sku: x.sku,
       orderId: x.orderId, costUnit: reconCostFor(costKey) }));
     applied++;
@@ -1151,7 +1152,7 @@ function reconProfitLines(){
     const isNew = id === '__new__';
     const costKey = isNew ? '__new__:' + (sel.dataset.newName || r.displayKey).toLowerCase() : id;
     const m = isNew ? null : mySkuMappingsCache.find(x => x.id === id);
-    (r.rows || []).forEach(x => lines.push({ key: x.key, qty: x.qty, isReturn: x.isReturn, settle: x.money ? x.money.settle : null,
+    (r.rows || []).forEach(x => lines.push({ key: x.key, qty: x.qty, isReturn: x.isReturn, retType: x.retType || '', settle: x.money ? x.money.settle : null,
       gstRate: x.money && x.money.gst != null ? x.money.gst : null, mappingId: costKey, productName: m ? m.productName : (sel.dataset.newName || r.displayKey),
       marketplace: x.marketplace, sku: x.sku, orderId: x.orderId, costUnit: reconCostFor(costKey) }));
   });
@@ -1163,7 +1164,7 @@ async function renderMonthlyProfit(){
   const snap = await db.collection('users').doc(currentUser.uid).collection('buyerMonthlyProfit').get();
   profitMonths = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => String(b.month).localeCompare(String(a.month)));
   document.getElementById('profitMonthsTable').innerHTML = profitMonths.map(m => `<tr>
-      <td data-sort="${esc(m.month)}-01"><b>${esc(monthLabel(m.month))}</b></td><td>${m.soldUnits}</td><td>${m.returnUnits}</td><td>${inr(m.returnCharges || 0)}</td>
+      <td data-sort="${esc(m.month)}-01"><b>${esc(monthLabel(m.month))}</b></td><td>${m.soldUnits}</td><td data-sort="${m.returnUnits}">${VPT.returnSplitHtml(m)}</td><td>${inr(m.returnCharges || 0)}</td>
       <td>${inr(m.revenue)}</td><td>${inr(m.cogs)}</td><td style="${pcol(m.profit)}"><b>${inr(m.profit)}</b></td><td>${m.margin}%</td></tr>`).join('')
     || '<tr><td colspan="8" style="color:var(--muted)">No profit recorded yet — upload a Meesho / Flipkart report (or your old payment files) above and apply it.</td></tr>';
   const tot = profitMonths.reduce((a, m) => ({ revenue: a.revenue + m.revenue, cogs: a.cogs + m.cogs, profit: a.profit + m.profit, ch: a.ch + (m.returnCharges || 0) }), { revenue: 0, cogs: 0, profit: 0, ch: 0 });
@@ -1208,20 +1209,20 @@ function renderProfitDetail(){
   const body = document.getElementById('profitProductsTable'), plat = document.getElementById('profitPlatforms');
   if(!m){ body.innerHTML = '<tr><td colspan="8" style="color:var(--muted)">—</td></tr>'; plat.innerHTML = ''; return; }
   body.innerHTML = Object.values(m.byProduct || {}).sort((a, b) => b.profit - a.profit).map(p => `<tr>
-      <td><b>${esc(p.name)}</b></td><td>${p.soldUnits}</td><td>${p.returnUnits}</td><td>${inr(p.returnCharges || 0)}</td><td>${inr(p.revenue)}</td><td>${inr(p.cogs)}</td>
+      <td><b>${esc(p.name)}</b></td><td>${p.soldUnits}</td><td data-sort="${p.returnUnits}">${VPT.returnSplitHtml(p)}</td><td>${inr(p.returnCharges || 0)}</td><td>${inr(p.revenue)}</td><td>${inr(p.cogs)}</td>
       <td style="${pcol(p.profit)}"><b>${inr(p.profit)}</b></td><td>${p.margin}%</td></tr>`).join('');
-  plat.innerHTML = 'By platform: ' + Object.entries(m.byPlatform || {}).map(([k, v]) => `<b>${esc(reconPlatformLabel(k))}</b> ${inr(v.profit)} (${v.soldUnits} sold, ${v.returnUnits} returned)`).join(' · ');
+  plat.innerHTML = 'By platform: ' + Object.entries(m.byPlatform || {}).map(([k, v]) => `<b>${esc(reconPlatformLabel(k))}</b> ${inr(v.profit)} (${v.soldUnits} sold, ${v.custReturnUnits || 0} customer returns, ${v.rtoUnits || 0} RTO${v.unknownReturnUnits ? `, ${v.unknownReturnUnits} not typed` : ''})`).join(' · ');
 }
 /* ---------------- Graphs (inline SVG — profit-tools.js) ---------------- */
 function renderProfitCharts(){
   const ms = VPT.monthsInRange(profitMonths, document.getElementById('profitFrom').value, document.getElementById('profitTo').value);
   const $ = id => document.getElementById(id), labels = ms.map(m => monthShort(m.month));
   $('chMonthlySales').innerHTML = VPT.barChartSvg({ title: 'Monthly units sold and returned', labels, fmt: VPT.unitsFmt, series: [
-    { name: 'Units sold', values: ms.map(m => m.soldUnits), color: '#2E4374' }, { name: 'Returned / RTO units', values: ms.map(m => m.returnUnits), color: '#D97706' }] });
+    { name: 'Units sold', values: ms.map(m => m.soldUnits), color: '#2E4374' }].concat(VPT.returnSeries(ms, 'units')) });
   $('chMonthlyMoney').innerHTML = VPT.barChartSvg({ title: 'Monthly revenue and profit', labels, fmt: VPT.inrShort, series: [
     { name: 'Revenue (ex-GST)', values: ms.map(m => m.revenue), color: '#E0531A' }, { name: 'Profit', values: ms.map(m => m.profit), color: '#16A34A', negColor: '#DC2626' }] });
-  $('chMonthlyReturns').innerHTML = VPT.barChartSvg({ title: 'Monthly returned units', labels, fmt: VPT.unitsFmt, series: [{ name: 'Returned / RTO units', values: ms.map(m => m.returnUnits), color: '#D97706' }] });
-  $('chMonthlyCharges').innerHTML = VPT.barChartSvg({ title: 'Monthly return charges', labels, fmt: VPT.inrShort, series: [{ name: 'Return charges', values: ms.map(m => m.returnCharges || 0), color: '#DC2626' }] });
+  $('chMonthlyReturns').innerHTML = VPT.barChartSvg({ title: 'Monthly customer returns and RTO', labels, fmt: VPT.unitsFmt, series: VPT.returnSeries(ms, 'units') });
+  $('chMonthlyCharges').innerHTML = VPT.barChartSvg({ title: 'Monthly return charges', labels, fmt: VPT.inrShort, series: VPT.returnSeries(ms, 'charges') });
   const states = VPT.sumStates(ms);
   const rows = (list, valueKey, note) => list.map(r => ({ label: r.state || r.name, value: r[valueKey], note: note(r) }));
   const top = (key, n) => VPT.topWithOther(states, n || 12, key);
@@ -1346,7 +1347,7 @@ function oldProfitLines(){
     if(!id){ noKey++; return; }
     const skuKey = o.platform + '|' + o.sku.toLowerCase(), mid = oldMap[skuKey] || '', m = mid ? mySkuMappingsCache.find(x => x.id === mid) : null;
     if(!byMonth.has(o.month)) byMonth.set(o.month, []);
-    byMonth.get(o.month).push({ key: labelKey(o.platform, o.sku, String(o.orderId)), qty: o.qty, isReturn: o.kind === 'return', settle: o.settle, gstRate: o.gst,
+    byMonth.get(o.month).push({ key: labelKey(o.platform, o.sku, String(o.orderId)), qty: o.qty, isReturn: o.kind === 'return', retType: o.retType || '', settle: o.settle, gstRate: o.gst,
       mappingId: mid, productName: m ? m.productName : o.sku, marketplace: o.platform, sku: o.sku, orderId: o.orderId, state: o.state, costUnit: oldCostFor(skuKey) });
   });
   return { byMonth, noKey, undated };

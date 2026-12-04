@@ -51,8 +51,35 @@ test('profit and stock from one Meesho payment file: sales, RTO added back, LOST
   assert.match(pg.$('stockUploadMsg').textContent, /1 returned \/ RTO unit\(s\) added back to stock even though this system had not deducted/);
   assert.match(pg.$('stockUploadMsg').textContent, /profit recorded for 4 order line\(s\): ₹125\.24/);
   // the Monthly Profit table shows it
-  assert.deepEqual([...pg.$('profitMonthsTable').rows[0].cells].map(c => c.textContent.trim()), ['September 2026', '4', '1', '₹50.00', '₹525.24', '₹400.00', '₹125.24', '23.8%']);
-  assert.deepEqual([...pg.$('profitProductsTable').rows[0].cells].map(c => c.textContent.trim()), ['Washing Machine Cover', '4', '1', '₹50.00', '₹525.24', '₹400.00', '₹125.24', '23.8%']);
+  assert.deepEqual([...pg.$('profitMonthsTable').rows[0].cells].map(c => c.textContent.trim()), ['September 2026', '4', '1 (1 RTO)', '₹50.00', '₹525.24', '₹400.00', '₹125.24', '23.8%']);
+  assert.deepEqual([...pg.$('profitProductsTable').rows[0].cells].map(c => c.textContent.trim()), ['Washing Machine Cover', '4', '1 (1 RTO)', '₹50.00', '₹525.24', '₹400.00', '₹125.24', '23.8%']);
+});
+
+test('customer returns and RTO are counted separately (graphs + table); re-uploading fills in the type on old records', async () => {
+  await world();
+  const pg = await open();
+  const rows = [O('111111111', 'DELIVERED', 3, 504), O('222222222', 'RTO_COMPLETE', 1, -50), O('333333333', 'RETURN', 2, -100), O('444444444', 'CUSTOMER_RETURN', 1, -50)];
+  await upload(pg, rows);
+  const m = await monthDoc('2026-09');
+  assert.deepEqual([m.returnUnits, m.rtoUnits, m.custReturnUnits, m.unknownReturnUnits], [4, 1, 3, 0]);
+  assert.equal(m.byProduct.bm1.rtoUnits, 1); assert.equal(m.byPlatform.MEESHO.custReturnUnits, 3);
+  assert.equal(Math.round((m.rtoCharges + m.custReturnCharges) * 100), Math.round(m.returnCharges * 100));
+  pg.w.eval("document.getElementById('profitFrom').value='2026-09';document.getElementById('profitTo').value='2026-09';renderProfitCharts()");
+  const sales = pg.$('chMonthlySales').innerHTML, rets = pg.$('chMonthlyReturns').innerHTML;
+  assert.match(sales, /Sept? 2026 — Customer returns: 3/); assert.match(sales, /Sept? 2026 — RTO: 1/);
+  assert.match(sales, /fill="#D97706"/); assert.match(sales, /fill="#7C3AED"/);
+  assert.match(rets, /Customer returns: 3/); assert.match(rets, /RTO: 1/);
+  assert.doesNotMatch(sales, /Type not saved/);
+  assert.match(pg.$('profitMonthsTable').rows[0].cells[2].textContent, /^4 \(3 customer · 1 RTO\)$/);
+  // records saved before the type was kept → shown as "not typed" until the same file is uploaded again
+  for (const r of await list(U + '/buyerProfitOrders/')) if (r.data.kind === 'return') await seed(r.path, Object.assign({}, r.data, { retType: '' }));
+  await pg.w.VLS.rebuildMonth(B.uid, 'buyer', '2026-09');
+  assert.equal((await monthDoc('2026-09')).unknownReturnUnits, 4);
+  const before = await stock();
+  await upload(pg, rows);
+  const m2 = await monthDoc('2026-09');
+  assert.deepEqual([m2.returnUnits, m2.rtoUnits, m2.custReturnUnits, m2.unknownReturnUnits], [4, 1, 3, 0], 'type filled in');
+  assert.equal(m2.profit, m.profit, 'profit not counted twice'); assert.equal(await stock(), before, 'stock untouched');
 });
 
 test('uploading the same report again changes nothing — no stock, no profit counted twice', async () => {

@@ -64,12 +64,17 @@
     const n = parseFloat(String(v == null ? '' : v).replace(/[₹,\s]/g, '').replace(/^\((.*)\)$/, '-$1'));
     return isFinite(n) ? n : 0;
   };
+  // index of a "Return Type" column (courier_return / customer_return), or -1
+  function returnTypeCol(headers) {
+    return (headers || []).findIndex(h => /^\s*return[ _]?type\s*$/i.test(String(h == null ? '' : h)));
+  }
   function buildOldOrders(sheets, opts, V) {
     V = V || global.VLS; opts = opts || {};
     const basis = opts.basis === 'pay' ? 'pay' : 'order';
     const by = new Map(), st = { rows: 0, noOrderId: 0, noSku: 0 };
     sheets.forEach(sh => {
       const d = sh.detected, c = sh.cols || {}, statusIdx = d.reasonIdx != null ? d.reasonIdx : d.statusIdx;
+      const rtIdx = returnTypeCol(sh.headers);                     // optional "Return Type" column (Flipkart)
       sh.rows.forEach(row => {
         st.rows++;
         const orderId = String(row[d.orderIdx] == null ? '' : row[d.orderIdx]).trim(), sku = String(row[d.skuIdx] == null ? '' : row[d.skuIdx]).trim();
@@ -80,7 +85,7 @@
         const o = by.get(k), status = String(row[statusIdx] == null ? '' : row[statusIdx]).trim();
         if (c.settle >= 0 && String(row[c.settle] == null ? '' : row[c.settle]).trim() !== '') o.settle = (o.settle || 0) + money(row[c.settle]);
         const qty = parseFloat(row[d.qtyIdx]) || 0, rk = V.reconStatusRank(status);
-        if (rk >= o.rank) { o.rank = rk; o.status = status; if (qty > 0 || !o.qty) o.qty = qty; if (c.payDate >= 0) o.bestPay = parseDateCell(row[c.payDate]); }
+        if (rk >= o.rank) { o.rank = rk; o.status = status; o.rtText = rtIdx >= 0 ? String(row[rtIdx] == null ? '' : row[rtIdx]) : ''; if (qty > 0 || !o.qty) o.qty = qty; if (c.payDate >= 0) o.bestPay = parseDateCell(row[c.payDate]); }
         if (!o.orderDate && c.orderDate >= 0) o.orderDate = parseDateCell(row[c.orderDate]);
         if (!o.payDate && c.payDate >= 0) o.payDate = parseDateCell(row[c.payDate]);
         if (!o.state && c.state >= 0) o.state = normalizeState(row[c.state]);
@@ -91,6 +96,7 @@
     const states = new Set(), orders = [];
     by.forEach(o => {
       o.kind = V.reconStatusKind(o.status);                      // 'sold' | 'return' | 'cancel' | null (no status)
+      o.retType = o.kind === 'return' ? V.reconReturnType(o.status, o.rtText) : '';   // 'rto' | 'return' (customer return)
       const date = basis === 'pay' ? (o.bestPay || o.payDate || o.orderDate) : (o.orderDate || o.bestPay || o.payDate);
       o.month = date ? date.slice(0, 7) : (opts.fallbackMonth || '');
       stats.orders++;
@@ -107,7 +113,7 @@
   }
 
   /* ---------------- roll-ups for the graphs ---------------- */
-  const blank = () => ({ soldUnits: 0, returnUnits: 0, revenue: 0, cogs: 0, profit: 0, returnCharges: 0 });
+  const blank = () => ({ soldUnits: 0, returnUnits: 0, custReturnUnits: 0, rtoUnits: 0, unknownReturnUnits: 0, revenue: 0, cogs: 0, profit: 0, returnCharges: 0, custReturnCharges: 0, rtoCharges: 0, unknownReturnCharges: 0 });
   const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
   function monthsInRange(monthDocs, from, to) {
     return (monthDocs || []).filter(m => (!from || m.month >= from) && (!to || m.month <= to)).sort((a, b) => String(a.month).localeCompare(String(b.month)));
@@ -205,9 +211,9 @@
   }
 
   /* ---------------- SELLER: cost from supplier purchases, profit on invoices, two streams merged ---------------- */
-  const FIELDS = ['soldUnits', 'returnUnits', 'revenue', 'cogs', 'profit', 'returnCharges'];
-  const mkTotals = () => ({ soldUnits: 0, returnUnits: 0, revenue: 0, cogs: 0, profit: 0, returnCharges: 0 });
-  const finTotals = x => { ['revenue', 'cogs', 'profit', 'returnCharges'].forEach(k => { x[k] = r2(x[k]); }); x.margin = x.revenue > 0 ? Math.round(x.profit / x.revenue * 1000) / 10 : 0; return x; };
+  const FIELDS = ['soldUnits', 'returnUnits', 'custReturnUnits', 'rtoUnits', 'unknownReturnUnits', 'revenue', 'cogs', 'profit', 'returnCharges', 'custReturnCharges', 'rtoCharges', 'unknownReturnCharges'];
+  const mkTotals = () => { const o = {}; FIELDS.forEach(k => { o[k] = 0; }); return o; };
+  const finTotals = x => { ['revenue', 'cogs', 'profit', 'returnCharges', 'custReturnCharges', 'rtoCharges', 'unknownReturnCharges'].forEach(k => { x[k] = r2(x[k]); }); x.margin = x.revenue > 0 ? Math.round(x.profit / x.revenue * 1000) / 10 : 0; return x; };
   const addInto = (a, b) => { FIELDS.forEach(k => { a[k] += Number(b[k]) || 0; }); return a; };
   /* purchases: [{ date, deleted, items:[{ linkedProductId, qty, taxable | rate }] }] (Purchase Products are linked to your
      sale Products) → { productId: [{ date, q, t }] } oldest first */
@@ -299,7 +305,33 @@
     return -1;
   }
 
-  const api = { parseMoney: money, costTimeline, costAt, invoiceMonths, mergeStreams, guessMoneyCol, SETTLE_COL_GUESSES, GST_COL_GUESSES, ORDER_DATE_GUESSES, PAY_DATE_GUESSES, STATE_COL_GUESSES, normalizeState, parseDateCell, buildOldOrders, monthsInRange, sumStates, topWithOther, barChartSvg, hBarChartSvg, inrShort, unitsFmt, STATES };
+  /* ---------------- Customer return vs RTO ----------------
+     Colours used everywhere: customer return = amber, RTO = purple, type not saved = grey
+     (returns recorded before the type was kept — upload that month's file again to fill it in). */
+  const RET_COLORS = { cust: '#D97706', rto: '#7C3AED', unknown: '#A8A29E' };
+  function returnSeries(ms, what) {
+    const k = what === 'charges' ? ['custReturnCharges', 'rtoCharges', 'unknownReturnCharges'] : ['custReturnUnits', 'rtoUnits', 'unknownReturnUnits'];
+    const v = key => ms.map(m => r2(m[key] || 0));
+    const out = [
+      { name: what === 'charges' ? 'Customer return charges' : 'Customer returns', values: v(k[0]), color: RET_COLORS.cust },
+      { name: what === 'charges' ? 'RTO charges' : 'RTO', values: v(k[1]), color: RET_COLORS.rto }
+    ];
+    // old records without a type still have to show — never hide units
+    if (v(k[2]).some(x => x)) out.push({ name: 'Type not saved (re-upload)', values: v(k[2]), color: RET_COLORS.unknown });
+    return out;
+  }
+  // "348" → "348 <small>(300 customer · 48 RTO)</small>" for tables (HTML)
+  function returnSplitHtml(x) {
+    const c = x.custReturnUnits || 0, r = x.rtoUnits || 0, u = x.unknownReturnUnits || 0, t = x.returnUnits || 0;
+    if (!t) return '0';
+    const parts = [];
+    if (c) parts.push('<span style="color:' + RET_COLORS.cust + '">' + c + ' customer</span>');
+    if (r) parts.push('<span style="color:' + RET_COLORS.rto + '">' + r + ' RTO</span>');
+    if (u) parts.push('<span style="color:#78716C" title="Recorded before RTO / customer return was kept — upload that month\'s file again">' + u + ' not typed</span>');
+    return t + ' <span style="font-size:11.5px">(' + parts.join(' · ') + ')</span>';
+  }
+
+  const api = { returnSeries, returnSplitHtml, RET_COLORS, parseMoney: money, costTimeline, costAt, invoiceMonths, mergeStreams, guessMoneyCol, SETTLE_COL_GUESSES, GST_COL_GUESSES, ORDER_DATE_GUESSES, PAY_DATE_GUESSES, STATE_COL_GUESSES, normalizeState, parseDateCell, buildOldOrders, monthsInRange, sumStates, topWithOther, barChartSvg, hBarChartSvg, inrShort, unitsFmt, STATES };
   global.VPT = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);
