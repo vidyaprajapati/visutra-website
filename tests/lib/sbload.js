@@ -13,6 +13,8 @@ function baseWindow(html, url, identity, stats, before){
   w.supabase = { createClient: () => makeClient(() => identity, stats) };
   w.mountUserMenu = () => {}; w.renderBuyerSidebar = () => {}; w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {};
   w.confirm = () => true; w.prompt = () => ''; w.alert = () => {};
+  // jsdom has no matchMedia; pages ask it for "narrow screen?" — answer: wide desktop
+  if(!w.matchMedia) w.matchMedia = q => ({ matches: false, media: q, addListener(){}, removeListener(){}, addEventListener(){}, removeEventListener(){}, onchange: null });
   w.HTMLCanvasElement.prototype.getContext = () => ({}); w.URL.createObjectURL = () => 'blob:x'; w.URL.revokeObjectURL = () => {}; w.HTMLAnchorElement.prototype.click = () => {};
   w.PDFLib = Object.assign({}, PDFLib, { PDFDocument: { create: async () => { const d = await PDFLib.PDFDocument.create(); const ap = d.addPage.bind(d); d.addPage = a => ap(a ? Array.from(a) : a); return d; }, load: b => PDFLib.PDFDocument.load(Uint8Array.from(b)) } });
   w.XLSX = require('xlsx');

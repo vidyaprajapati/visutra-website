@@ -36,7 +36,7 @@
     if (inp) return inp.value;
     const chk = td.querySelector('input[type=checkbox]');
     const clone = td.cloneNode(true);
-    clone.querySelectorAll('button, .vt-xl-btn, script, style, svg').forEach(n => n.remove());
+    clone.querySelectorAll('button, .vt-xl-btn, .vtb-cell, .vtb-cardbox, script, style, svg').forEach(n => n.remove());   // .vtb-* = row-select checkbox
     clone.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
     let text = clone.textContent.replace(/[ \t]+/g, ' ').replace(/\n\s*/g, '\n').trim();
     if (!text && chk) text = chk.checked ? 'Yes' : 'No';
