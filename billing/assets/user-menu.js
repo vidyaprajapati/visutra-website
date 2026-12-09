@@ -566,16 +566,36 @@ function escapeHtmlUM(s) {
     document.head.appendChild(st);
     var b = document.createElement('button');
     b.id = 'vtSideBtn'; b.type = 'button';
+    var area = sb.parentElement || document.body;   // the row the menu sits in (stays visible when the menu is hidden)
+    // Sit beside the TOP of the menu — below the header AND any bars under it ("Waiting for your
+    // approval", Free tools…), which push the menu down. Never above the sticky header.
+    function place(narrow) {
+      if (narrow) { b.style.top = ''; return; }
+      var tb = document.querySelector('.topbar');
+      var minTop = (tb ? Math.max(0, tb.getBoundingClientRect().bottom) : 0) + 8;
+      b.style.top = Math.max(minTop, Math.round(area.getBoundingClientRect().top) + 14) + 'px';
+    }
     function paint() {
+      try { paintNow(); } catch (e) { /* page already closed / navigating away */ }
+    }
+    function paintNow() {
+      if (!b.isConnected || !document.body) return;
       var off = document.body.classList.contains('vt-side-off'), narrow = window.matchMedia('(max-width:900px)').matches;
       b.textContent = narrow ? (off ? '☰ Show menu' : '✕ Hide menu') : (off ? '»' : '«');
       b.title = off ? 'Show the menu' : 'Hide the menu (more room)';
       b.style.left = (!off && !narrow) ? Math.round(sb.getBoundingClientRect().right) + 'px' : '';
+      place(narrow);
       b.setAttribute('aria-label', b.title); b.setAttribute('aria-expanded', String(!off));
     }
+    var queued = false;
+    function later() { if (queued) return; queued = true; (window.requestAnimationFrame || setTimeout)(function () { queued = false; paint(); }); }
     b.addEventListener('click', function () { document.body.classList.toggle('vt-side-off'); paint(); });
-    window.addEventListener('resize', paint);
-    document.body.appendChild(b); paint(); setTimeout(paint, 400); window.addEventListener('load', paint);
+    window.addEventListener('resize', later);
+    window.addEventListener('scroll', later, { passive: true });
+    // the approval / Free tools bars arrive a moment after the page loads → follow them
+    if (window.ResizeObserver) new ResizeObserver(later).observe(document.body);
+    if (window.MutationObserver) new MutationObserver(later).observe(area.parentNode || document.body, { childList: true });
+    document.body.appendChild(b); paint(); setTimeout(paint, 400); setTimeout(paint, 1500); window.addEventListener('load', paint);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
