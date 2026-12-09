@@ -28,7 +28,7 @@
 </style>
 <script src="/info-toggle.js" defer></script>
 </head>
-<body>
+<body data-side-menu="auto" data-side-active="order-sheet">
 <div class="topbar">
   <a class="brand" href="../index.html"><img src="../assets/logo.png" alt="VISUTRA"><b>Order Sheet</b></a>
   <div class="topbar-right"><a class="btn small" href="app.html" id="osBack">Billing</a><div id="userMenuMount"></div></div>
@@ -46,7 +46,7 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px">
           <div class="field"><label id="osToLabel">Send to</label><select id="osTo" onchange="osOnRecipient()"><option value="">Select…</option></select></div>
           <div class="field"><label>WhatsApp number</label><input id="osPhone" inputmode="tel" placeholder="10-digit number (optional)">
-            <label style="display:flex;gap:6px;align-items:center;margin-top:6px;text-transform:none;letter-spacing:0;font-size:13px"><input type="checkbox" id="osGroup" onchange="osGroupToggle()"> Send to a WhatsApp <b>group</b> (pick it in WhatsApp)</label></div>
+            <label style="display:flex;gap:6px;align-items:center;margin-top:6px;text-transform:none;letter-spacing:0;font-size:13px"><input type="checkbox" id="osGroup" onchange="osGroupToggle()" style="width:auto;flex:none;margin:0"> <span>Send to a WhatsApp <b>group</b> (pick it in WhatsApp)</span></label></div>
           <div class="field"><label>PDF layout</label><select id="osLayout" onchange="try{localStorage.setItem('vt_os_layout',this.value)}catch(e){}"><option value="cards">Photo cards (large photos)</option><option value="table">Compact table (15–20 items per page)</option></select></div>
         </div>
         <div id="osPlaceWrap" class="hidden" style="margin:4px 0 10px;padding:10px 12px;border:1px solid #cfe9d6;background:#f0faf3;border-radius:12px;font-size:13.5px">

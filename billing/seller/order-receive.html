@@ -14,7 +14,7 @@
 <script src="/pwa.js" defer></script>
 <script src="/info-toggle.js" defer></script>
 </head>
-<body>
+<body data-side-menu="seller" data-side-active="order-receive" data-side-base="../">
 
 <div class="topbar">
   <a class="brand" href="../../index.html"><img src="../../assets/logo.png" alt="VISUTRA"><b>Order Receive</b></a>
@@ -24,7 +24,7 @@
   </div>
 </div>
 
-<div style="max-width:none;margin:0;padding:32px 28px">
+<div class="shell"><div class="sidebar" id="sellerSidebarMount"></div><div class="main">
 
   <div class="card">
     <h2>Orders From Buyers</h2>
@@ -38,7 +38,7 @@
     <p class="msg" id="pageMsg"></p>
   </div>
 
-</div>
+</div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../assets/vt-firebase-compat.js"></script>

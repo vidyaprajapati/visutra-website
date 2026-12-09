@@ -186,6 +186,72 @@ const VT_BUYER_NAV = [
 // sections while already inside the buyer area. Call after mountUserMenu()
 // with the current page's view id (matching VT_BUYER_NAV) and the same
 // basePath passed to mountUserMenu.
+/* ---------------- Seller left menu, for Seller pages OUTSIDE the Billing app ----------------
+   Same items, order and headings as the menu inside billing/app.html (a test checks they stay
+   identical). Sections of the Billing app open with app.html#<section>. */
+const VT_SELLER_NAV = [
+  { key: 'profile', href: 'app.html#profile', label: 'Business Profile' },
+  { key: 'trash', href: 'app.html#trash', label: 'Recycle Bin' },
+  { key: 'order-receive', href: 'seller/order-receive.html', label: 'Order Receive' },
+  { divider: true },
+  { section: 'GST Billing' },
+  { key: 'customers', href: 'app.html#customers', label: 'Customers' },
+  { key: 'new-invoice', href: 'app.html#new-invoice', label: 'New Invoice' },
+  { key: 'invoices', href: 'app.html#invoices', label: 'Invoice History' },
+  { key: 'receipt-entry', href: 'app.html#receipt-entry', label: 'Receipt Entry' },
+  { key: 'customer-dashboard', href: 'app.html#customer-dashboard', label: 'Customer Dashboard' },
+  { section: 'Purchase Entry' },
+  { key: 'suppliers', href: 'app.html#suppliers', label: 'Suppliers' },
+  { key: 'purchases', href: 'app.html#purchases', label: 'Purchases' },
+  { key: 'payment-entry', href: 'app.html#payment-entry', label: 'Payment Entry' },
+  { key: 'supplier-dashboard', href: 'app.html#supplier-dashboard', label: 'Supplier Dashboard' },
+  { section: 'Stock' },
+  { key: 'stock', href: 'app.html#stock', label: 'Stock Management' },
+  { key: 'products', href: 'app.html#products', label: 'Products' },
+  { key: 'purchase-products', href: 'app.html#purchase-products', label: 'Purchase Products' },
+  { key: 'order-sheet', href: 'order-sheet.html?side=seller', label: 'Order Sheet (PDF with photos)' },
+  { section: 'Profit' },
+  { key: 'profit', href: 'app.html#profit', label: 'Profit &amp; Graphs' },
+  { key: 'expenses', href: 'expenses.html?side=seller', label: 'Business Expenses' },
+  { key: 'price-setup', href: 'price-setup.html?side=seller', label: 'Marketplace Price Setup' },
+  { section: 'GST Filing' },
+  { key: 'gstr1', href: 'app.html#gstr1', label: 'GSTR-1 Filing (Sales &amp; Purchases)' }
+];
+// basePath = path from the current page to the billing/ folder ('' or '../')
+function renderSellerSidebar(activeKey, basePath, mountEl) {
+  const mount = mountEl || document.getElementById('sellerSidebarMount');
+  if (!mount) return;
+  const base = basePath || '';
+  mount.innerHTML = VT_SELLER_NAV.map(function (item) {
+    if (item.divider) return '<div class="sidebar-divider"></div>';
+    if (item.section) return '<div class="sidebar-section-label">' + item.section + '</div>';
+    return '<a href="' + base + item.href + '" class="nav-link' + (item.key === activeKey ? ' active' : '') + '">' + item.label + '</a>';
+  }).join('');
+}
+
+/* A page that opens OUTSIDE the Billing app (Order Sheet, Expenses, Order Receive…) asks for the
+   left menu with  <body data-side-menu="seller|buyer|auto" data-side-active="<key>" data-side-base="../">.
+   "auto" = Buyer menu for ?side=buyer, else Seller. The menu goes into the page's .shell (made a
+   normal two-column layout), so every section stays one click away. */
+function vtAutoSideMenu() {
+  const body = document.body;
+  const want = body && body.getAttribute('data-side-menu');
+  if (!want) return;
+  const side = want === 'auto' ? (new URLSearchParams(location.search).get('side') === 'buyer' ? 'buyer' : 'seller') : want;
+  const base = body.getAttribute('data-side-base') || '';
+  const active = body.getAttribute('data-side-active') || '';
+  const shell = document.querySelector('.shell');
+  if (!shell) return;
+  shell.style.display = ''; shell.style.maxWidth = ''; shell.style.margin = '';   // two columns again
+  let sb = shell.querySelector(':scope > .sidebar');
+  if (!sb) { sb = document.createElement('div'); sb.className = 'sidebar'; shell.insertBefore(sb, shell.firstChild); }
+  if (side === 'buyer') { sb.id = 'buyerSidebarMount'; renderBuyerSidebar(active, base); }
+  else { sb.id = 'sellerSidebarMount'; renderSellerSidebar(active, base, sb); }
+}
+if (typeof document !== 'undefined') {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', vtAutoSideMenu); else vtAutoSideMenu();
+}
+
 function renderBuyerSidebar(activeView, basePath) {
   const mount = document.getElementById('buyerSidebarMount');
   if (!mount) return;

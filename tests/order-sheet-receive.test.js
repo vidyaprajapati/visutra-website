@@ -4,7 +4,7 @@ const { JSDOM } = require('jsdom');
 function setup(side){
   const html = fs.readFileSync(path.join(__dirname, '..', 'billing', 'order-sheet.html'), 'utf8');
   const inline = html.match(/<script>\n([\s\S]*?)<\/script>/)[1].replace(/auth\.onAuthStateChanged[\s\S]*$/, '');
-  const body = html.match(/<body>([\s\S]*?)<script src="https:\/\/cdn/)[1];
+  const body = html.match(/<body[^>]*>([\s\S]*?)<script src="https:\/\/cdn/)[1];
   const dom = new JSDOM('<body>' + body + '</body>', { runScripts: 'outside-only', url: 'https://visutra.in/billing/order-sheet.html?side=' + side });
   const w = dom.window, store = {}, log = []; w.Element.prototype.scrollIntoView = function(){};
   const inc = n => ({ __inc: n });

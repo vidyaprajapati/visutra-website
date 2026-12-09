@@ -833,7 +833,7 @@ const PSEngine = (function () {
     $('sideSwitch').innerHTML = ['seller', 'buyer'].map(s => `<a href="price-setup.html?side=${s}" class="${s === SIDE ? 'on' : ''}">${s === 'seller' ? 'Seller' : 'Buyer'}</a>`).join('');
     const back = $('backBtn');
     if (SIDE === 'buyer') { back.href = 'buyer/dashboard.html'; back.textContent = 'Buyer'; }
-    else { $('buyerSidebarMount').remove(); $('shell').classList.add('ps-full'); }
+    else if (typeof renderSellerSidebar === 'function') renderSellerSidebar('price-setup', '', $('buyerSidebarMount'));   // Seller menu, so every section stays one click away
     $('tabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) showTab(b.dataset.tab); });
   }
   function showTab(name) {
