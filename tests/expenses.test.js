@@ -37,7 +37,8 @@ test('page: add, edit, delete an expense; summary by month and category; sides s
   assert.equal(docs.length, 1);
   assert.deepEqual([docs[0].data.amount, docs[0].data.gst, docs[0].data.side, docs[0].data.month, docs[0].data.vendor], [600, 108, 'seller', '2026-11', 'Raj Packers']);
   // second entry: labels, GST not claimed → cost 354
-  fill('exCat', 'Labels & label paper'); fill('exItem', '4x6 label roll'); fill('exQty', '1'); fill('exRate', ''); fill('exAmount', '300'); fill('exGst', '18'); pg.$('exClaim').checked = false;
+  // the form resets the date to TODAY after a save, so give this entry its November date too
+  fill('exDate', '2026-11-05'); fill('exCat', 'Labels & label paper'); fill('exItem', '4x6 label roll'); fill('exQty', '1'); fill('exRate', ''); fill('exAmount', '300'); fill('exGst', '18'); pg.$('exClaim').checked = false;
   await pg.w.eval('exSave')(); await sleep(600);
   const sum = [...pg.$('exSumBody').rows].map(cells);
   assert.deepEqual(sum[0].slice(-1), ['₹954.00'], 'monthly total = 600 + 354');

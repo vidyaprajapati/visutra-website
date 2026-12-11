@@ -59,17 +59,31 @@ async function vtLoadApprovalBar(user, base) {
     if (top && top.parentNode) top.parentNode.insertBefore(bar, top.nextSibling); else document.body.prepend(bar);
   }
   const esc = t => String(t == null ? '' : t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const links = [];
-  if (pendingSignups) links.push(`<a class="btn small primary" href="${base}admin-approvals.html">Review sign-ups</a>`);
-  if (oldDrafts.length) links.push(`<a class="btn small primary" href="${base}buyer/label-order.html">Send label order</a>`);
-  if (buyerCount) links.push(`<a class="btn small primary" href="${base}buyer/dashboard.html">Review as buyer</a>`);
-  if (sellerCount) links.push(`<a class="btn small primary" href="${base}app.html#customer-dashboard">Review as seller</a>`);
+  const links = vtApprovalLinks(vtCurrentSide(), { pendingSignups, drafts: oldDrafts.length, buyerCount, sellerCount }, base);
   bar.innerHTML =
     (parts.length ? `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><b>🔔 Waiting for your approval:</b> <span>${parts.join(' · ')}</span> ${links.join(' ')}</div>` : '') +
     notes.slice(0, 6).map(n => `<div class="vt-note" style="display:flex;gap:10px;align-items:center;margin-top:${parts.length ? 6 : 0}px"><span>${esc(n.text)}</span>
       <button class="btn small" data-note="${esc(n.id)}" onclick="vtDismissNote(this)">Dismiss</button></div>`).join('') +
     (notes.length > 1 ? `<div style="margin-top:6px"><button class="btn small" onclick="vtDismissAllNotes()">Dismiss all ${notes.length}</button></div>` : '');
   window.__vtBarArgs = [user, base];
+}
+/* Buttons for the approval bar. Inside the Buyer section nothing leads into the Seller section
+   (and the other way round): the other side's waiting items are only MENTIONED, and the
+   Buyer / Seller pills at the top are the one deliberate way to switch. Neutral pages
+   (account, portal, free tools) get every button. */
+function vtApprovalLinks(side, c, base) {
+  const btn = (href, text) => `<a class="btn small primary" href="${base}${href}">${text}</a>`;
+  const note = text => `<span style="font-size:12.5px;opacity:.85">${text}</span>`;
+  const out = [];
+  if (c.pendingSignups) out.push(btn('admin-approvals.html', 'Review sign-ups'));
+  const buyerItems = (c.drafts || 0) + (c.buyerCount || 0);
+  if (side !== 'seller') {
+    if (c.drafts) out.push(btn('buyer/label-order.html', 'Send label order'));
+    if (c.buyerCount) out.push(btn('buyer/dashboard.html', 'Review as buyer'));
+  } else if (buyerItems) out.push(note('(' + buyerItems + ' on your Buyer side — switch with the Buyer button at the top)'));
+  if (side !== 'buyer') { if (c.sellerCount) out.push(btn('app.html#customer-dashboard', 'Review as seller')); }
+  else if (c.sellerCount) out.push(note('(' + c.sellerCount + ' on your Seller side — switch with the Seller button at the top)'));
+  return out;
 }
 async function vtDismissNote(btn) {
   const user = (window.__vtBarArgs || [])[0];
@@ -112,7 +126,7 @@ function mountUserMenu(mountId, user, opts) {
   // billing/ (app.html, seller/*.html, account.html, portal.html) is Seller,
   // since none of those pages are usable without seller/business-side data
   // even when a buyer relationship is also involved.
-  const isBuyerPage = window.location.pathname.includes('/buyer/');
+  const isBuyerPage = vtCurrentSide() === 'buyer';
   // Section separation: inside the Buyer section nothing links into the
   // Seller section and vice versa — the Buyer / Seller pills below are the
   // one deliberate way to switch. Neutral pages (account, portal, free tools)
@@ -517,9 +531,13 @@ function closeAllVtDropdowns() {
    tool pages have their own header layout. */
 /* 'buyer' for billing/buyer/*, 'both' for neutral pages (account, portal,
    login, the free tools), 'seller' for everything else under billing/. */
+// Pages both sides open with ?side=buyer / ?side=seller (Order Sheet, Expenses, Price Setup):
+// they belong to whichever side opened them, so nothing on them leads into the other section.
+const VT_SHARED_PAGES = /\/(order-sheet|expenses|price-setup)\.html$/;
 function vtCurrentSide() {
   const path = window.location.pathname;
   if (path.includes('/buyer/')) return 'buyer';
+  if (VT_SHARED_PAGES.test(path)) return new URLSearchParams(window.location.search).get('side') === 'buyer' ? 'buyer' : 'seller';
   if (path.includes('/tools/')) return 'both';
   if (/\/(account|portal|login|complete-profile)\.html$/.test(path)) return 'both';
   return 'seller';
@@ -604,7 +622,7 @@ function vtMountToolsBar(mount, siteRoot) {
   bar.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 24px;background:#FFF4DF;border-bottom:1px solid #E9D9B4;font-family:system-ui,sans-serif;font-size:12.5px;color:#4A3F2E';
   const pill = 'display:inline-flex;align-items:center;gap:5px;padding:4px 11px;border:1px solid #E0C98F;border-radius:999px;background:#fff;color:#1F1B16;text-decoration:none;font-weight:600;white-space:nowrap';
   bar.innerHTML = '<b style="margin-right:2px">🧰 Free tools</b>' +
-    VT_FREE_TOOLS.map(function (t) { var side = (t.href.indexOf('price-setup') >= 0 && /\/buyer\//.test(location.pathname)) ? '?side=buyer' : ''; return '<a href="' + siteRoot + t.href + side + '" style="' + pill + '">' + t.icon + ' ' + t.label + '</a>'; }).join('') +
+    VT_FREE_TOOLS.map(function (t) { var side = (t.href.indexOf('price-setup') >= 0 && vtCurrentSide() === 'buyer') ? '?side=buyer' : ''; return '<a href="' + siteRoot + t.href + side + '" style="' + pill + '">' + t.icon + ' ' + t.label + '</a>'; }).join('') +
     '<a href="' + siteRoot + 'tools/tools-home.html" style="color:#9E3608;text-decoration:none;font-weight:600;margin-left:4px">All free tools →</a>';
   topbar.insertAdjacentElement('afterend', bar);
 }
