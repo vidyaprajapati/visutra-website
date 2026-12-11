@@ -83,15 +83,14 @@ auth.onAuthStateChanged(async user => {
     loadInvoices();
     loadPurchases();
 
-    // Sidebar starts scoped to Business Profile only; the two buttons there
-    // (or a deep link below) reveal the GST Billing or Purchase Entry pages.
+    // The Seller section opens on the Business Dashboard (seller-dashboard.js).
     // Open the section you were on: the address keeps it as #stock, #invoices …
     // (so a refresh stays put), or a deep link like app.html?view=purchases.
-    // Read it BEFORE showing the default page — showing Business Profile
-    // rewrites the address to #profile.
+    // Read it BEFORE showing the default page — showing the Dashboard
+    // rewrites the address to #dashboard.
     const requestedView = (window.location.hash || '').replace(/^#/, '') || new URLSearchParams(window.location.search).get('view');
-    activateView('profile');
-    if(requestedView && requestedView !== 'profile') activateView(requestedView);
+    if(requestedView && requestedView !== 'dashboard' && document.getElementById('view-' + requestedView) && document.querySelector(`.nav-link[data-view="${String(requestedView).replace(/[^\w-]/g, '')}"]`)) activateView(requestedView);
+    else activateView('dashboard');
   }catch(err){
     // Without this, any Firestore hiccup here (expired token, offline, a
     // permission error) throws inside an unhandled async callback and the
@@ -137,8 +136,10 @@ function activateView(viewName){
   const billingBtn = document.getElementById('topbarBillingBtn');
   const purchaseBtn = document.getElementById('topbarPurchaseBtn');
   const stockBtn = document.getElementById('topbarStockBtn');
+  const paymentBtn = document.getElementById('topbarPaymentBtn');
   if(billingBtn) billingBtn.classList.toggle('primary', group === 'billing');
-  if(purchaseBtn) purchaseBtn.classList.toggle('primary', group === 'purchase');
+  if(purchaseBtn) purchaseBtn.classList.toggle('primary', group === 'purchase' && viewName !== 'payment-entry');
+  if(paymentBtn) paymentBtn.classList.toggle('primary', viewName === 'payment-entry');
   if(stockBtn) stockBtn.classList.toggle('primary', viewName === 'stock');
 
   // Centered topbar title always names the page you're currently on. The
@@ -147,6 +148,7 @@ function activateView(viewName){
   const titleEl = document.getElementById('topbarTitle');
   if(titleEl) titleEl.textContent = viewName === 'stock' ? 'Stock Management' : link.textContent;
 
+  if(viewName === 'dashboard' && typeof loadSellerDashboard === 'function') loadSellerDashboard();
   if(viewName === 'invoices') loadInvoices();
   if(viewName === 'purchases') loadPurchases();
   if(viewName === 'trash') loadTrash();
@@ -177,6 +179,9 @@ async function loadProfile(){
     document.getElementById('sigPreview').src = businessData.signature;
     document.getElementById('sigPreviewWrap').classList.remove('hidden');
   }
+  const setv = (id, v) => { const el = document.getElementById(id); if(el) el.value = v || ''; };
+  setv('accViewName', businessData.fullName); setv('accViewUsername', businessData.username);
+  setv('accViewEmail', currentUser && currentUser.email); setv('accViewMobile', businessData.mobileNumber);
   const bank = businessData.bankDetails || {};
   document.getElementById('bankHolderName').value = bank.holderName || '';
   document.getElementById('bankName').value = bank.bankName || '';

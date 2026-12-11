@@ -149,7 +149,8 @@ function mountUserMenu(mountId, user, opts) {
         </button>
         <div id="vtUserMenuDropdown" style="${dropdownStyle};left:auto;right:0">
           <div style="padding:10px 14px;font-size:11.5px;color:#6B6255;border-bottom:1px solid #E4D8BD;word-break:break-all">${escapeHtmlUM(user.email || '')}</div>
-          <a href="${base}account.html" style="${itemStyle}">Profile (My Account)</a>
+          ${side === 'buyer' ? `<a href="${base}buyer/profile.html" style="${itemStyle}">Business Profile</a>` : side === 'seller' ? `<a href="${base}app.html#profile" style="${itemStyle}">Business Profile</a>` : ''}
+          <a href="${base}account.html" style="${itemStyle}">Login &amp; Password (My Account)</a>
           ${opts.showBillingLink && side === 'seller' ? `<a href="${base}app.html" style="${itemStyle}">My Billing Account</a>` : ''}
           ${side === 'buyer' ? `<a href="${base}buyer/dashboard.html" style="${itemStyle}">Buyer Dashboard</a>` : ''}
           <a href="${base}portal.html" style="${itemStyle}">Business Portal (Buyer/Seller)</a>
@@ -168,6 +169,7 @@ function mountUserMenu(mountId, user, opts) {
   });
 
   mountSiteDrawer(mount, base, siteRoot);
+  vtMountBuyerMainMenu(mount, base);
   vtMountToolsBar(mount, siteRoot);
 }
 
@@ -192,7 +194,9 @@ const VT_BUYER_NAV = [
   { view: 'buyer-stock', href: 'buyer/stock.html', label: 'Stock' },
   { view: 'expenses', href: 'expenses.html?side=buyer', label: 'Business Expenses' },
   { view: 'buyer-gstr1', href: 'buyer/purchases-gstr.html', label: 'GST &amp; ITC' },
-  { view: 'price-setup', href: 'price-setup.html?side=buyer', label: 'Marketplace Price Setup' }
+  { view: 'price-setup', href: 'price-setup.html?side=buyer', label: 'Marketplace Price Setup' },
+  { section: 'Profile' },
+  { view: 'buyer-profile', href: 'buyer/profile.html', label: 'Business Profile' }
 ];
 // Renders the persistent left sidebar for a buyer page — the same always-
 // visible-on-the-left treatment the Seller side's app.html sidebar uses,
@@ -204,8 +208,7 @@ const VT_BUYER_NAV = [
    Same items, order and headings as the menu inside billing/app.html (a test checks they stay
    identical). Sections of the Billing app open with app.html#<section>. */
 const VT_SELLER_NAV = [
-  { key: 'profile', href: 'app.html#profile', label: 'Business Profile' },
-  { key: 'trash', href: 'app.html#trash', label: 'Recycle Bin' },
+  { key: 'dashboard', href: 'app.html#dashboard', label: 'Dashboard' },
   { key: 'order-receive', href: 'seller/order-receive.html', label: 'Order Receive' },
   { divider: true },
   { section: 'GST Billing' },
@@ -229,7 +232,10 @@ const VT_SELLER_NAV = [
   { key: 'expenses', href: 'expenses.html?side=seller', label: 'Business Expenses' },
   { key: 'price-setup', href: 'price-setup.html?side=seller', label: 'Marketplace Price Setup' },
   { section: 'GST Filing' },
-  { key: 'gstr1', href: 'app.html#gstr1', label: 'GSTR-1 Filing (Sales &amp; Purchases)' }
+  { key: 'gstr1', href: 'app.html#gstr1', label: 'GSTR-1 Filing (Sales &amp; Purchases)' },
+  { section: 'Profile' },
+  { key: 'profile', href: 'app.html#profile', label: 'Business Profile' },
+  { key: 'trash', href: 'app.html#trash', label: 'Recycle Bin' }
 ];
 // basePath = path from the current page to the billing/ folder ('' or '../')
 function renderSellerSidebar(activeKey, basePath, mountEl) {
@@ -271,6 +277,7 @@ function renderBuyerSidebar(activeView, basePath) {
   if (!mount) return;
   const base = basePath || '';
   mount.innerHTML = VT_BUYER_NAV.map(function (item) {
+    if (item.section) return '<div class="sidebar-section-label">' + item.section + '</div>';
     const active = item.view === activeView ? ' active' : '';
     return '<a href="' + base + item.href + '" class="nav-link' + active + '">' + item.label + '</a>';
   }).join('');
@@ -542,6 +549,37 @@ function vtCurrentSide() {
   if (/\/(account|portal|login|complete-profile)\.html$/.test(path)) return 'both';
   return 'seller';
 }
+/* Buyer main menu — the same row of buttons the Seller Billing app has at the top (GST Billing ·
+   Purchase Entry · Payment Entry · Stock), for the Buyer section: Purchase Entry · Payment Entry ·
+   Stock. Shown on every Buyer page (and the shared pages opened from the Buyer menu); the page you
+   are on is highlighted. A page's own top button that repeats one of these is removed (no doubles). */
+const VT_BUYER_MAIN = ['purchase-entry', 'payment-entry', 'buyer-stock'];
+function vtMountBuyerMainMenu(mount, base) {
+  if (vtCurrentSide() !== 'buyer') return;
+  const right = mount.closest('.topbar-right') || mount.parentNode;
+  if (!right || right.querySelector('.topbar-switch')) return;
+  const here = window.location.pathname;
+  const items = VT_BUYER_MAIN.map(v => VT_BUYER_NAV.find(n => n.view === v)).filter(Boolean);
+  const box = document.createElement('div');
+  box.className = 'topbar-switch vt-buyer-main';
+  box.innerHTML = items.map(n => {
+    const on = here.endsWith('/billing/' + n.href);
+    return '<a class="btn small' + (on ? ' primary' : '') + '" href="' + base + n.href + '"' + (on ? ' aria-current="page"' : '') + '>' + n.label + '</a>';
+  }).join('');
+  // drop the page's own button for the same page
+  const targets = items.map(n => new URL(base + n.href, window.location.href).pathname);
+  right.querySelectorAll(':scope > a.btn').forEach(a => {
+    try { if (targets.includes(new URL(a.getAttribute('href'), window.location.href).pathname)) a.remove(); } catch (e) {}
+  });
+  if (!document.getElementById('vtBuyerMainCss')) {
+    const st = document.createElement('style'); st.id = 'vtBuyerMainCss';
+    // stays visible on phones too (the page's own duplicate buttons were removed above)
+    st.textContent = '.topbar-switch.vt-buyer-main{display:flex;gap:6px;flex-wrap:wrap}' +
+      '@media(max-width:700px){.topbar-switch.vt-buyer-main{display:flex}.vt-buyer-main .btn{padding:5px 8px;font-size:12px}}';
+    document.head.appendChild(st);
+  }
+  right.insertBefore(box, right.firstChild);
+}
 function mountSiteDrawer(mount, base, siteRoot) {
   const side = vtCurrentSide();
   if (document.getElementById('vtSiteDrawer')) return; // already mounted (e.g. re-render)
@@ -577,11 +615,13 @@ function mountSiteDrawer(mount, base, siteRoot) {
         <a href="${base}portal.html" style="${itemStyle}">Business Portal</a>
 
         ${side !== 'seller' ? `<div style="${sectionStyle}">Buyer</div>
-        ${VT_BUYER_NAV.map(function (item) { return '<a href="' + base + item.href + '" style="' + itemStyle + '">' + item.label + '</a>'; }).join('')}` : ''}
+        ${VT_BUYER_NAV.filter(function (item) { return item.href; }).map(function (item) { return '<a href="' + base + item.href + '" style="' + itemStyle + '">' + item.label + '</a>'; }).join('')}` : ''}
 
         ${side !== 'buyer' ? `<div style="${sectionStyle}">Seller</div>
-        <a href="${base}app.html" style="${itemStyle}">GST Billing</a>
+        <a href="${base}app.html?view=dashboard" style="${itemStyle}">Dashboard</a>
+        <a href="${base}app.html?view=new-invoice" style="${itemStyle}">GST Billing</a>
         <a href="${base}app.html?view=purchases" style="${itemStyle}">Purchase Entry</a>
+        <a href="${base}app.html?view=payment-entry" style="${itemStyle}">Payment Entry</a>
         <a href="${base}app.html?view=stock" style="${itemStyle}">Stock Management</a>
         <a href="${base}app.html?view=gstr1" style="${itemStyle}">GSTR-1 Filing (Sales &amp; Purchases)</a>
         <a href="${base}seller/order-receive.html" style="${itemStyle}">Order Receive</a>` : ''}

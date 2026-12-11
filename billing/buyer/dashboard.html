@@ -34,6 +34,9 @@
     <p class="sub">Turn on Buyer Features from <a href="../account.html">My Account</a> first — you'll get a login email to share with sellers, who can then link your account.</p>
   </div>
 
+  <!-- Business Dashboard: header, quick actions (buyer-dashboard.js) -->
+  <div class="card" id="bdTop"></div>
+
   <div class="card" id="orderConfirmCard" style="display:none;background:#FFF7ED;border:1.5px solid #E8A32C">
     <h2>Orders to Confirm</h2>
     <p class="sub">A linked seller recorded a sale to you that didn't come through Place Order (e.g. a phone or WhatsApp order) and wants it reflected in your account. Approving adds it to My Orders and updates your stock, same as any other accepted order.</p>
@@ -60,6 +63,9 @@
     <tbody id="payDeleteRequestsTable"></tbody></table>
   </div>
 
+  <!-- Business Dashboard: summary tiles, graph, top sellers, recent activity (buyer-dashboard.js) -->
+  <div id="bdBody"></div>
+
   <div class="card">
     <h2>Overview</h2>
     <div class="grid3">
@@ -75,7 +81,7 @@
     <p class="sub" style="margin-top:12px">Got old purchase records sitting in a spreadsheet? <a href="import-purchases.html">Import them in bulk</a> — a one-time tool, not part of the everyday menu on the left.</p>
   </div>
 
-  <div class="card">
+  <div class="card" id="duesCard">
     <h2>Dues &amp; Payment History</h2>
     <p class="sub">Every supplier you've bought from, ranked by balance due — VISUTRA sellers (from accepted orders) and anyone you've added by hand in <a href="purchase-entry.html">Purchase Entry</a> alike.</p>
     <table><thead><tr><th>Seller</th><th>Total Purchased</th><th>Total Paid</th><th>Balance Due</th><th>Last Payment</th></tr></thead>
@@ -97,6 +103,10 @@
 <script src="../assets/firebase-config.js"></script>
 <script src="../assets/user-menu.js"></script>
 <script src="../assets/table-sort.js"></script>
+<script src="../assets/profit-tools.js"></script>
+<script src="../assets/expenses-tools.js"></script>
+<script src="../assets/biz-dashboard.js"></script>
+<script src="../assets/buyer-dashboard.js"></script>
 <script>
 let currentUser = null;
 
@@ -113,6 +123,7 @@ auth.onAuthStateChanged(async user => {
   currentUser = user;
   mountUserMenu('userMenuMount', user, { showBillingLink: true, basePath: '../' });
   renderBuyerSidebar('dashboard', '../');
+  loadBuyerBizDashboard();          // business header + summary first (runs alongside the checks below)
 
   const data = snap.data() || {};
   document.getElementById('notBuyerCard').style.display = (data.roles && data.roles.buyer) ? 'none' : 'block';
@@ -121,7 +132,7 @@ auth.onAuthStateChanged(async user => {
   await loadDeleteRequests();
   await loadPayDeleteRequests();
   await loadOrdersToConfirm();
-  await loadDashboard();
+  await loadDashboard(false);       // the summary above is already loading
 });
 
 /* ---------------- "SKUs need mapping" alert (#6) ----------------
@@ -335,7 +346,8 @@ async function respondToDeleteRequest(requestId, accept){
   }
 }
 
-async function loadDashboard(){
+async function loadDashboard(refreshSummary){
+  if(refreshSummary !== false && typeof loadBuyerBizDashboard === 'function') loadBuyerBizDashboard();   // something changed (approve / delete) — refresh the summary too
   const [linksSnap, ordersSnap, suppliersSnap, purchasesSnap, paymentsSnap] = await Promise.all([
     db.collection('sellerLinks').where('buyerUid', '==', currentUser.uid).get(),
     db.collection('marketplaceOrders').where('buyerUid', '==', currentUser.uid).get(),

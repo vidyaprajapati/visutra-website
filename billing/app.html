@@ -26,6 +26,7 @@
     <div class="topbar-switch">
       <button class="btn small" id="topbarBillingBtn" onclick="activateView('new-invoice')">GST Billing</button>
       <button class="btn small" id="topbarPurchaseBtn" onclick="activateView('purchases')">Purchase Entry</button>
+      <button class="btn small" id="topbarPaymentBtn" onclick="activateView('payment-entry')">Payment Entry</button>
       <a href="#stock" class="btn small nav-link" id="topbarStockBtn" data-view="stock">Stock</a>
     </div>
     <div id="userMenuMount"></div>
@@ -34,8 +35,7 @@
 
 <div class="shell">
   <div class="sidebar">
-    <a href="#profile" class="nav-link active" data-view="profile">Business Profile</a>
-    <a href="#trash" class="nav-link" data-view="trash">Recycle Bin</a>
+    <a href="#dashboard" class="nav-link active" data-view="dashboard">Dashboard</a>
     <a href="seller/order-receive.html">Order Receive</a>
     <div class="sidebar-divider"></div>
 
@@ -65,6 +65,10 @@
 
     <div class="sidebar-section-label">GST Filing</div>
     <a href="#gstr1" class="nav-link" data-view="gstr1">GSTR-1 Filing (Sales &amp; Purchases)</a>
+
+    <div class="sidebar-section-label">Profile</div>
+    <a href="#profile" class="nav-link" data-view="profile">Business Profile</a>
+    <a href="#trash" class="nav-link" data-view="trash">Recycle Bin</a>
   </div>
 
   <div class="main">
@@ -76,20 +80,16 @@
       <button class="btn small primary" onclick="activateView('stock'); setTimeout(() => document.getElementById('labelSkuQueueCard').scrollIntoView({behavior:'smooth'}), 50)">Map them now</button>
     </div>
 
+    <!-- BUSINESS DASHBOARD — the first page of the Seller section (seller-dashboard.js) -->
+    <div id="view-dashboard" class="view">
+      <div id="sdBody"></div>
+    </div>
+
     <!-- BUSINESS PROFILE -->
-    <div id="view-profile" class="view">
-      <div class="card">
-        <h2>GST Billing</h2>
-        <p class="sub">Create GST-compliant tax invoices for your customers — CGST/SGST or IGST calculated automatically, sequential invoice numbering, PDF download, and email delivery straight to the buyer. File your GSTR-1 directly from saved invoices.</p>
-        <button class="btn primary" onclick="activateView('new-invoice')">Go to GST Billing</button>
+    <div id="view-profile" class="view hidden">
+      <div class="card" id="profileSharedNote" style="background:#F4F8FF;border:1px solid #C9D8F2">
+        <p class="sub" style="margin:0">ℹ These business details are shared by your <b>Seller</b> and <b>Buyer</b> sections — change them here or in Buyer → Business Profile, both update.</p>
       </div>
-
-      <div class="card">
-        <h2>Purchase Entry</h2>
-        <p class="sub">Record what you buy from suppliers — purchase price, GST, and payments made — and always know the balance you still owe. Track everything supplier-wise on the Supplier Dashboard.</p>
-        <button class="btn primary" onclick="activateView('purchases')">Go to Purchase Entry</button>
-      </div>
-
       <div class="card">
         <h2>Business Profile</h2>
         <p class="sub">This information appears on every invoice you generate. Fill it in before creating your first invoice.</p>
@@ -161,6 +161,20 @@
           <img id="bankQrPreview" alt="Your saved payment QR code" style="max-height:120px;border:1px solid var(--thread);border-radius:8px;background:#fff;padding:6px">
           <button class="btn small danger" style="margin-left:10px" onclick="removeBankQr()">Remove QR</button>
         </div>
+      </div>
+
+      <div class="card" id="loginDetailsCard">
+        <h2>Login Details</h2>
+        <p class="sub">The name, username and mobile you signed up with. To change your email or password, open <b>Login &amp; Password</b>.</p>
+        <div class="grid2">
+          <div class="field"><label>Full name</label><input id="accViewName" disabled></div>
+          <div class="field"><label>Username</label><input id="accViewUsername" disabled></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label>Email</label><input id="accViewEmail" disabled></div>
+          <div class="field"><label>Mobile</label><input id="accViewMobile" disabled></div>
+        </div>
+        <a class="btn" href="account.html">Change login / password</a>
       </div>
     </div>
 
@@ -1006,6 +1020,8 @@
 <script src="assets/profit-tools.js"></script>
 <script src="assets/expenses-tools.js"></script>
 <script src="assets/seller-profit.js"></script>
+<script src="assets/biz-dashboard.js"></script>
+<script src="assets/seller-dashboard.js"></script>
 <script src="assets/android-download.js"></script>
 <script src="assets/vt-excel.js"></script>
 <script src="assets/bulk-select.js"></script>
