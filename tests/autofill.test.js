@@ -60,7 +60,7 @@ test('tax type from your state: CGST+SGST inside, IGST outside; home state can b
   const { AF } = page();
   assert.deepEqual([AF.taxType('09'), AF.taxType('27'), AF.taxType(''), AF.taxType('27', '27')], ['CGST+SGST', 'IGST', '', 'CGST+SGST']);
   AF.setHomeState('07'); assert.equal(AF.taxType('09'), 'IGST'); assert.equal(AF.taxType('07'), 'CGST+SGST');
-  assert.equal(AF.STATES.length, 38); assert.equal(AF.stateNameOf('38'), 'Ladakh');
+  assert.equal(AF.STATES.length, 39); assert.equal(AF.stateNameOf('38'), 'Ladakh'); assert.equal(AF.stateNameOf('99'), 'Other Country (e-way bill)');
   assert.deepEqual([AF.maskAccount('50100123456789'), AF.maskAccount('1234')], ['XXXXXXXX6789', '1234']);
 });
 

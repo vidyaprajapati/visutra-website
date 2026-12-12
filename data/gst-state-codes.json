@@ -1,0 +1,244 @@
+{
+ "_about": "GST state codes — the one list the site uses. Checked every week against the official e-way bill list by .github/workflows/state-codes.yml (scripts/update-state-codes.js). 'name' is how the site shows it; 'official' is the spelling on the official page. Entries marked localOnly are not on that page and are kept.",
+ "source": "https://docs.ewaybillgst.gov.in/apidocs/state-code.html",
+ "checkedAt": "2026-12-12",
+ "codes": [
+  {
+   "code": "01",
+   "name": "Jammu and Kashmir",
+   "official": "JAMMU AND KASHMIR",
+   "kind": "state"
+  },
+  {
+   "code": "02",
+   "name": "Himachal Pradesh",
+   "official": "HIMACHAL PRADESH",
+   "kind": "state"
+  },
+  {
+   "code": "03",
+   "name": "Punjab",
+   "official": "PUNJAB",
+   "kind": "state"
+  },
+  {
+   "code": "04",
+   "name": "Chandigarh",
+   "official": "CHANDIGARH",
+   "kind": "state"
+  },
+  {
+   "code": "05",
+   "name": "Uttarakhand",
+   "official": "UTTARAKHAND",
+   "kind": "state"
+  },
+  {
+   "code": "06",
+   "name": "Haryana",
+   "official": "HARYANA",
+   "kind": "state"
+  },
+  {
+   "code": "07",
+   "name": "Delhi",
+   "official": "DELHI",
+   "kind": "state"
+  },
+  {
+   "code": "08",
+   "name": "Rajasthan",
+   "official": "RAJASTHAN",
+   "kind": "state"
+  },
+  {
+   "code": "09",
+   "name": "Uttar Pradesh",
+   "official": "UTTAR PRADESH",
+   "kind": "state"
+  },
+  {
+   "code": "10",
+   "name": "Bihar",
+   "official": "BIHAR",
+   "kind": "state"
+  },
+  {
+   "code": "11",
+   "name": "Sikkim",
+   "official": "SIKKIM",
+   "kind": "state"
+  },
+  {
+   "code": "12",
+   "name": "Arunachal Pradesh",
+   "official": "ARUNACHAL PRADESH",
+   "kind": "state"
+  },
+  {
+   "code": "13",
+   "name": "Nagaland",
+   "official": "NAGALAND",
+   "kind": "state"
+  },
+  {
+   "code": "14",
+   "name": "Manipur",
+   "official": "MANIPUR",
+   "kind": "state"
+  },
+  {
+   "code": "15",
+   "name": "Mizoram",
+   "official": "MIZORAM",
+   "kind": "state"
+  },
+  {
+   "code": "16",
+   "name": "Tripura",
+   "official": "TRIPURA",
+   "kind": "state"
+  },
+  {
+   "code": "17",
+   "name": "Meghalaya",
+   "official": "MEGHALAYA",
+   "kind": "state"
+  },
+  {
+   "code": "18",
+   "name": "Assam",
+   "official": "ASSAM",
+   "kind": "state"
+  },
+  {
+   "code": "19",
+   "name": "West Bengal",
+   "official": "WEST BENGAL",
+   "kind": "state"
+  },
+  {
+   "code": "20",
+   "name": "Jharkhand",
+   "official": "JHARKHAND",
+   "kind": "state"
+  },
+  {
+   "code": "21",
+   "name": "Odisha",
+   "official": "ORISSA",
+   "kind": "state"
+  },
+  {
+   "code": "22",
+   "name": "Chhattisgarh",
+   "official": "CHHATTISGARH",
+   "kind": "state"
+  },
+  {
+   "code": "23",
+   "name": "Madhya Pradesh",
+   "official": "MADHYA PRADESH",
+   "kind": "state"
+  },
+  {
+   "code": "24",
+   "name": "Gujarat",
+   "official": "GUJARAT",
+   "kind": "state"
+  },
+  {
+   "code": "26",
+   "name": "Dadra and Nagar Haveli and Daman and Diu",
+   "official": "DADRA AND NAGAR HAVELI & DAMAN AND DIU",
+   "kind": "state"
+  },
+  {
+   "code": "27",
+   "name": "Maharashtra",
+   "official": "MAHARASHTRA",
+   "kind": "state"
+  },
+  {
+   "code": "29",
+   "name": "Karnataka",
+   "official": "KARNATAKA",
+   "kind": "state"
+  },
+  {
+   "code": "30",
+   "name": "Goa",
+   "official": "GOA",
+   "kind": "state"
+  },
+  {
+   "code": "31",
+   "name": "Lakshadweep",
+   "official": "LAKSHADWEEP",
+   "kind": "state"
+  },
+  {
+   "code": "32",
+   "name": "Kerala",
+   "official": "KERALA",
+   "kind": "state"
+  },
+  {
+   "code": "33",
+   "name": "Tamil Nadu",
+   "official": "TAMIL NADU",
+   "kind": "state"
+  },
+  {
+   "code": "34",
+   "name": "Puducherry",
+   "official": "PUDUCHERRY",
+   "kind": "state"
+  },
+  {
+   "code": "35",
+   "name": "Andaman and Nicobar Islands",
+   "official": "ANDAMAN AND NICOBAR",
+   "kind": "state"
+  },
+  {
+   "code": "36",
+   "name": "Telangana",
+   "official": "TELANGANA",
+   "kind": "state"
+  },
+  {
+   "code": "37",
+   "name": "Andhra Pradesh",
+   "official": "ANDHRA PRADESH",
+   "kind": "state"
+  },
+  {
+   "code": "38",
+   "name": "Ladakh",
+   "official": "LADAKH",
+   "kind": "state"
+  },
+  {
+   "code": "96",
+   "name": "Other Country (GSTR-1 place of supply)",
+   "official": "",
+   "kind": "other",
+   "localOnly": true,
+   "note": "GSTR-1 uses 96 for a place of supply outside India; the e-way bill list uses 99."
+  },
+  {
+   "code": "97",
+   "name": "Other Territory",
+   "official": "OTHER TERRITORY",
+   "kind": "other"
+  },
+  {
+   "code": "99",
+   "name": "Other Country (e-way bill)",
+   "official": "OTHER COUNTRY",
+   "kind": "other",
+   "note": "The e-way bill list uses 99 for outside India; GSTR-1 uses 96."
+  }
+ ]
+}

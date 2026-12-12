@@ -50,3 +50,13 @@ Real API answers can differ slightly from these (branch names, number of post of
 - The two APIs are free community services: occasionally slow or down. Retry later; nothing is blocked meanwhile.
 - If a browser blocks a call (CORS or network policy), the same "type the details yourself" message appears.
 - Shopping checkout: the shop has no checkout (products link to Amazon / Flipkart / Meesho), so there is no checkout address form to add this to.
+
+## GST state codes — one list, checked every week
+
+- **Master list:** `data/gst-state-codes.json` (code, the name the site shows, the official spelling). The state lists in `billing/assets/indian-states.js` (Billing dropdowns) and `js/visutra-autofill.js` (autofill + Finder) are **generated** from it between `GST-STATES:BEGIN/END` markers — don't edit those blocks by hand. After editing the JSON, run `node scripts/update-state-codes.js` (or let the weekly run do it).
+- **Weekly check:** `.github/workflows/state-codes.yml` runs every Monday 08:47 IST (or Actions → *GST state codes* → Run workflow). It reads https://docs.ewaybillgst.gov.in/apidocs/state-code.html and:
+  - no change → nothing happens;
+  - a change → opens a **pull request** listing it (new code added; a code that disappeared is kept and flagged; a spelling change like ORISSA→ODISHA only updates the official spelling; a real rename is flagged for you). Merge it to put it on the site.
+  - the page can't be read or doesn't look like the list → the run fails, GitHub emails you, nothing changes.
+- **One-time setting:** GitHub → Settings → Actions → General → Workflow permissions → tick **"Allow GitHub Actions to create and approve pull requests"**.
+- **96 vs 99:** both mean "outside India". GSTR-1's place of supply uses **96**; the e-way bill list uses **99**. Both are in the list; 96 is kept even though it isn't on the e-way bill page.
