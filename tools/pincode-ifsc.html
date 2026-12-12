@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../billing/assets/vt-firebase-compat.js"></script>
+<script src="../billing/assets/firebase-config.js"></script>
+<script src="../billing/assets/user-menu.js"></script>
+<script src="assets/auth-guard.js"></script>
+<meta charset="UTF-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/app-icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/app-icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pincode &amp; IFSC Finder — District, State, GST Code &amp; Bank Branch | VISUTRA</title>
+<meta name="description" content="Free pincode finder with post office, district, state and GST state code (CGST+SGST or IGST), and IFSC code finder with bank, branch, MICR and NEFT/RTGS/IMPS/UPI. Bulk lookup with Excel download.">
+<link rel="canonical" href="https://visutra.in/tools/pincode-ifsc.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VISUTRA">
+<meta property="og:title" content="Pincode &amp; IFSC Finder — VISUTRA">
+<meta property="og:description" content="Pincode to district, state and GST state code; IFSC to bank, branch and MICR. Single or bulk, with Excel download.">
+<meta property="og:url" content="https://visutra.in/tools/pincode-ifsc.html">
+<meta property="og:image" content="https://visutra.in/assets/og-visutra.jpg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#FF5A00">
+<script src="/pwa.js" defer></script>
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+ {"@type":"Question","name":"How to find IFSC code","acceptedAnswer":{"@type":"Answer","text":"The IFSC (11 characters, e.g. SBIN0001234) is printed on your cheque book and passbook and shown in net banking. Type it in the IFSC Finder to see the bank, branch, address, MICR and whether NEFT, RTGS, IMPS and UPI work."}},
+ {"@type":"Question","name":"How to check pincode district and state","acceptedAnswer":{"@type":"Answer","text":"Type the 6-digit pincode in the Pincode Finder. It lists every post office for that pincode with its block, district and state, plus the GST state code and whether a sale from Uttar Pradesh is CGST+SGST or IGST."}},
+ {"@type":"Question","name":"What is the GST state code?","acceptedAnswer":{"@type":"Answer","text":"The first two digits of a GSTIN. 09 is Uttar Pradesh, 07 Delhi, 27 Maharashtra. A sale to a buyer in your own state is CGST + SGST; to another state it is IGST."}},
+ {"@type":"Question","name":"Can I look up many pincodes or IFSC codes at once?","acceptedAnswer":{"@type":"Answer","text":"Yes. Paste them one per line or upload a CSV or Excel file, then download the results as Excel."}}
+]}
+</script>
+<style>
+:root{--ink:#172436;--ink-soft:#3B4A5E;--paper:#EFF1EA;--paper-2:#E4E7DD;--card:#FCFCF9;--teal:#0E7C6B;--teal-dark:#0A5C4F;--stamp:#C1401F;--line:#C9CDBF;
+  --blue:#1D4ED8;--green:#15803D;--red:#B91C1C;--font-display:'Space Grotesk',sans-serif;--font-body:'Inter',sans-serif;--font-mono:'IBM Plex Mono',monospace}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased}
+a{color:var(--teal-dark)}
+.pi-app{max-width:1080px;margin:0 auto;padding:0 16px 60px}
+.pi-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 14px;border-bottom:2px solid var(--ink);flex-wrap:wrap}
+.pi-top nav{display:flex;gap:16px;font-family:var(--font-mono);font-size:12px;text-transform:uppercase;letter-spacing:.04em;flex-wrap:wrap}
+.pi-top nav a{color:var(--ink-soft);text-decoration:none}.pi-top nav a:hover{color:var(--ink)}
+.pi-hero{padding:30px 0 18px}
+.pi-eyebrow{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-dark);margin-bottom:10px}
+.pi-hero h1{font-family:var(--font-display);font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+.pi-hero p{color:var(--ink-soft);line-height:1.6;max-width:640px;margin:0}
+.pi-tabs{display:flex;gap:8px;margin:18px 0 0;border-bottom:1.5px solid var(--ink)}
+.pi-tabs button{all:unset;cursor:pointer;padding:11px 16px;font-family:var(--font-display);font-weight:600;font-size:16px;border:1.5px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;color:var(--ink-soft)}
+.pi-tabs button[aria-selected="true"]{background:var(--card);border-color:var(--ink);color:var(--ink);margin-bottom:-1.5px}
+.pi-tabs button:focus-visible{outline:2px solid var(--teal)}
+.pi-panel{background:var(--card);border:1.5px solid var(--ink);border-top:0;padding:20px;border-radius:0 0 6px 6px}
+.pi-panel[hidden]{display:none}
+.pi-modes{display:inline-flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.pi-modes button{all:unset;cursor:pointer;padding:8px 14px;font-family:var(--font-mono);font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+.pi-modes button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.pi-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.pi-field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:200px}
+.pi-field label{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft)}
+.pi-field input,.pi-field textarea{font:500 17px var(--font-body);padding:12px 14px;border:1.5px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+.pi-field textarea{min-height:130px;font-size:15px;font-family:var(--font-mono)}
+.pi-field input:focus,.pi-field textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(14,124,107,.15)}
+.pi-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 18px;border-radius:6px;background:var(--ink);color:#fff;font-family:var(--font-mono);font-size:13px;text-transform:uppercase;letter-spacing:.04em;min-height:22px}
+.pi-btn:hover{background:var(--teal-dark)}.pi-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.pi-btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}.pi-btn.ghost:hover{background:var(--paper-2)}
+.pi-btn.small{padding:6px 10px;font-size:11px}
+.pi-btn[disabled]{opacity:.5;cursor:not-allowed}
+.vtaf-msg,.pi-msg{font-size:13.5px;margin:10px 0 0;min-height:1.2em}
+.pi-msg.info{color:var(--blue)}.pi-msg.ok{color:var(--green)}.pi-msg.err{color:var(--red)}
+.pi-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:16px}
+.pi-card{border:1.5px solid var(--ink);border-radius:6px;padding:14px;background:#fff;display:flex;flex-direction:column;gap:6px}
+.pi-card h3{margin:0 0 4px;font-family:var(--font-display);font-size:17px}
+.pi-kv{display:grid;grid-template-columns:110px 1fr;gap:3px 10px;font-size:13.5px}.pi-kv dt{color:var(--ink-soft)}.pi-kv dd{margin:0;font-weight:500;word-break:break-word}
+.pi-tag{display:inline-block;font-family:var(--font-mono);font-size:11px;border-radius:12px;padding:2px 9px;border:1px solid var(--teal);color:var(--teal-dark);width:fit-content}
+.pi-tag.igst{border-color:var(--stamp);color:var(--stamp)}
+.pi-progress{height:8px;background:var(--paper-2);border-radius:6px;overflow:hidden;margin-top:12px}.pi-progress>div{height:100%;width:0;background:var(--teal);transition:width .2s}
+.pi-scroll{overflow:auto;max-height:480px;margin-top:12px;border:1px solid var(--line);border-radius:6px;background:#fff}
+table.pi-t{border-collapse:collapse;width:100%;font-size:13px}
+.pi-t th,.pi-t td{border-bottom:1px solid #E5E7E0;padding:7px 9px;text-align:left;white-space:nowrap}
+.pi-t th{position:sticky;top:0;background:var(--paper-2);font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.pi-t td.bad{color:var(--red)}
+.pi-sub{color:var(--ink-soft);font-size:13px;line-height:1.55}
+details.pi-states{margin-top:18px}details.pi-states summary{cursor:pointer;font-weight:600}
+.pi-faq{margin:34px 0 0}.pi-faq h2{font-family:var(--font-display);font-size:22px}
+.pi-faq details{border-top:1px solid var(--line);padding:12px 0}.pi-faq summary{cursor:pointer;font-weight:600;font-size:15.5px}
+.pi-faq p{color:var(--ink-soft);line-height:1.6;margin:8px 0 0}
+.pi-foot{margin-top:40px;padding-top:16px;border-top:1.5px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media (max-width:600px){.pi-panel{padding:14px}.pi-kv{grid-template-columns:96px 1fr}.pi-tabs button{padding:10px 12px;font-size:15px}}
+</style>
+</head>
+<body>
+<div class="pi-app">
+  <header class="pi-top">
+    <a href="../index.html" style="display:flex;align-items:center;line-height:0"><img src="../assets/logo-360.png" alt="VISUTRA" style="height:28px;width:auto"></a>
+    <nav aria-label="Tools"><a href="tools-home.html">All tools</a><a href="label-studio.html">Label Studio</a><a href="label-cropper.html">Label Cropper</a><a href="gst-seller.html">GST Return Tool</a></nav>
+  </header>
+
+  <section class="pi-hero">
+    <div class="pi-eyebrow">Free tool for sellers</div>
+    <h1>Pincode &amp; IFSC Finder</h1>
+    <p>Pincode → post office, district, state and GST state code, with the tax type for a sale from your state. IFSC → bank, branch, address, MICR and NEFT / RTGS / IMPS / UPI. One at a time, or hundreds at once with an Excel download.</p>
+  </section>
+
+  <div class="pi-tabs" role="tablist" aria-label="Finder">
+    <button role="tab" id="tabPin" aria-controls="panelPin" aria-selected="true" onclick="piTab('Pin')">Pincode Finder</button>
+    <button role="tab" id="tabIfsc" aria-controls="panelIfsc" aria-selected="false" tabindex="-1" onclick="piTab('Ifsc')">IFSC Finder</button>
+  </div>
+
+  <!-- PINCODE -->
+  <section class="pi-panel" id="panelPin" role="tabpanel" aria-labelledby="tabPin">
+    <div class="pi-modes" role="group" aria-label="Pincode mode">
+      <button aria-pressed="true" id="pinModeOne" onclick="piMode('pin','one')">One pincode</button>
+      <button aria-pressed="false" id="pinModeBulk" onclick="piMode('pin','bulk')">Bulk</button>
+    </div>
+    <div id="pinOne">
+      <form class="pi-row" onsubmit="event.preventDefault();piPinSearch()">
+        <div class="pi-field"><label for="pinInput">Pincode</label><input id="pinInput" inputmode="numeric" maxlength="6" placeholder="e.g. 201206" autocomplete="postal-code"></div>
+        <button class="pi-btn" type="submit">Search</button>
+      </form>
+      <p class="pi-msg" id="pinMsg" role="status" aria-live="polite"></p>
+      <div class="pi-cards" id="pinCards"></div>
+    </div>
+    <div id="pinBulk" hidden>
+      <div class="pi-row">
+        <div class="pi-field"><label for="pinBulkText">Pincodes — one per line (or paste a column)</label><textarea id="pinBulkText" placeholder="201206&#10;110001&#10;400001"></textarea></div>
+      </div>
+      <div class="pi-row" style="margin-top:10px">
+        <div class="pi-field"><label for="pinBulkFile">Or upload CSV / Excel</label><input type="file" id="pinBulkFile" accept=".csv,.xlsx,.xls,.txt" onchange="piReadFile('pin',this)"></div>
+        <button class="pi-btn" id="pinBulkGo" onclick="piBulk('pin')">Look up all</button>
+        <button class="pi-btn ghost" id="pinBulkXl" onclick="piExcel('pin')" disabled>⬇ Excel</button>
+      </div>
+      <div class="pi-progress" aria-hidden="true"><div id="pinBar"></div></div>
+      <p class="pi-msg" id="pinBulkMsg" role="status" aria-live="polite"></p>
+      <div class="pi-scroll" id="pinBulkOut" hidden></div>
+    </div>
+    <details class="pi-states"><summary>GST state codes — all states and UTs</summary><div class="pi-scroll" id="stateTable"></div></details>
+  </section>
+
+  <!-- IFSC -->
+  <section class="pi-panel" id="panelIfsc" role="tabpanel" aria-labelledby="tabIfsc" hidden>
+    <div class="pi-modes" role="group" aria-label="IFSC mode">
+      <button aria-pressed="true" id="ifscModeOne" onclick="piMode('ifsc','one')">One IFSC</button>
+      <button aria-pressed="false" id="ifscModeBulk" onclick="piMode('ifsc','bulk')">Bulk</button>
+    </div>
+    <div id="ifscOne">
+      <form class="pi-row" onsubmit="event.preventDefault();piIfscSearch()">
+        <div class="pi-field"><label for="ifscInput">IFSC code</label><input id="ifscInput" maxlength="11" placeholder="e.g. SBIN0001234" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase"></div>
+        <button class="pi-btn" type="submit">Search</button>
+      </form>
+      <p class="pi-msg" id="ifscMsg" role="status" aria-live="polite"></p>
+      <div class="pi-cards" id="ifscCards"></div>
+    </div>
+    <div id="ifscBulk" hidden>
+      <div class="pi-row">
+        <div class="pi-field"><label for="ifscBulkText">IFSC codes — one per line</label><textarea id="ifscBulkText" placeholder="SBIN0001234&#10;HDFC0000001"></textarea></div>
+      </div>
+      <div class="pi-row" style="margin-top:10px">
+        <div class="pi-field"><label for="ifscBulkFile">Or upload CSV / Excel</label><input type="file" id="ifscBulkFile" accept=".csv,.xlsx,.xls,.txt" onchange="piReadFile('ifsc',this)"></div>
+        <button class="pi-btn" id="ifscBulkGo" onclick="piBulk('ifsc')">Look up all</button>
+        <button class="pi-btn ghost" id="ifscBulkXl" onclick="piExcel('ifsc')" disabled>⬇ Excel</button>
+      </div>
+      <div class="pi-progress" aria-hidden="true"><div id="ifscBar"></div></div>
+      <p class="pi-msg" id="ifscBulkMsg" role="status" aria-live="polite"></p>
+      <div class="pi-scroll" id="ifscBulkOut" hidden></div>
+    </div>
+  </section>
+
+  <section class="pi-faq" aria-labelledby="faqH">
+    <h2 id="faqH">Questions</h2>
+    <details><summary>How to find IFSC code</summary><p>The IFSC is 11 characters — 4 letters for the bank, a 0, then 6 letters or digits for the branch (e.g. SBIN0001234). It is printed on your cheque book and passbook and shown in net banking. Type it above to see the bank, branch, address, MICR, and whether NEFT, RTGS, IMPS and UPI work there.</p></details>
+    <details><summary>How to check pincode district and state</summary><p>Type the 6-digit pincode in the Pincode Finder. You get every post office for that pincode with its block, district and state, plus the GST state code and the tax type: a sale from your own state is CGST + SGST, to another state IGST.</p></details>
+    <details><summary>What is the GST state code?</summary><p>The first two digits of a GSTIN — 09 is Uttar Pradesh, 07 Delhi, 27 Maharashtra. The full list is under "GST state codes" above.</p></details>
+    <details><summary>Where does the data come from?</summary><p>Pincodes from India Post data (api.postalpincode.in), IFSC from Razorpay's public IFSC list (ifsc.razorpay.com). Both are free services and are sometimes slow; if a lookup fails, try again in a minute.</p></details>
+  </section>
+
+  <footer class="pi-foot"><span>VISUTRA · Free tools for sellers</span><span><a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a></span></footer>
+</div>
+<script src="/js/visutra-autofill.js"></script>
+<script src="assets/pincode-ifsc.js"></script>
+<script src="../billing/assets/android-download.js"></script>
+</body>
+</html>

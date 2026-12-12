@@ -100,8 +100,12 @@
         </div>
         <div class="field"><label>GSTIN</label><input id="bizGstin" placeholder="e.g. 09BVHPP4321G1ZJ" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="validateGstin('bizGstin','bizGstinMsg','bizState')"><p class="msg" id="bizGstinMsg"></p></div>
         <div class="field"><label>Address</label><textarea id="bizAddress"></textarea></div>
-        <div class="grid2">
+        <div class="grid3">
+          <div class="field"><label for="bizPincode">Pincode</label><input id="bizPincode" placeholder="e.g. 201206"><p class="msg" id="bizPinMsg"></p></div>
+          <div class="field"><label for="bizCity">City / district</label><input id="bizCity"></div>
           <div class="field"><label>State</label><select id="bizState"></select></div>
+        </div>
+        <div class="grid2">
           <div class="field"><label>Phone</label><input id="bizPhone"></div>
         </div>
         <button class="btn primary" onclick="saveProfile()">Save Profile</button>
@@ -145,7 +149,11 @@
         </div>
         <div class="grid2">
           <div class="field"><label>Account number</label><input id="bankAccountNumber"></div>
-          <div class="field"><label>IFSC code</label><input id="bankIfsc" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()"></div>
+          <div class="field"><label for="bankAccountConfirm">Confirm account number</label><input id="bankAccountConfirm" autocomplete="off"></div>
+        </div>
+        <div class="grid2">
+          <div class="field"><label for="bankIfsc">IFSC code</label><input id="bankIfsc" style="text-transform:uppercase" placeholder="e.g. HDFC0000001"><p class="msg" id="bankIfscMsg"></p><div id="bankIfscBadges"></div></div>
+          <div class="field"><label for="bankBranch">Branch</label><input id="bankBranch"></div>
         </div>
         <div class="field"><label>UPI ID</label><input id="bankUpiId" placeholder="e.g. yourname@okhdfcbank"></div>
 
@@ -423,7 +431,11 @@
         <div class="field"><label>GSTIN (leave blank if unregistered)</label><input id="cGstin" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="validateGstin('cGstin','cGstinMsg','cState')"><p class="msg" id="cGstinMsg"></p></div>
         <div class="field"><label>Address</label><textarea id="cAddress"></textarea></div>
         <div class="grid3">
-          <div class="field"><label>State</label><select id="cState"></select></div>
+          <div class="field"><label for="cPincode">Pincode</label><input id="cPincode" placeholder="6 digits — fills city &amp; state"><p class="msg" id="cPinMsg"></p></div>
+          <div class="field"><label for="cCity">City / district</label><input id="cCity"></div>
+          <div class="field"><label>State (place of supply)</label><select id="cState"></select><p class="sub" style="margin:4px 0 0;font-size:11.5px">Tax: <b id="cTaxType">—</b></p></div>
+        </div>
+        <div class="grid3">
           <div class="field"><label>Email</label><input id="cEmail" type="email"></div>
           <div class="field"><label>Phone</label><input id="cPhone"></div>
         </div>
@@ -452,7 +464,25 @@
         <div class="field"><label>GSTIN (leave blank if unregistered)</label><input id="sGstin" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()" onblur="validateGstin('sGstin','sGstinMsg','sState')"><p class="msg" id="sGstinMsg"></p></div>
         <div class="field"><label>Address</label><textarea id="sAddress"></textarea></div>
         <div class="grid3">
+          <div class="field"><label for="sPincode">Pincode</label><input id="sPincode" placeholder="6 digits — fills city &amp; state"><p class="msg" id="sPinMsg"></p></div>
+          <div class="field"><label for="sCity">City / district</label><input id="sCity"></div>
           <div class="field"><label>State</label><select id="sState"></select></div>
+        </div>
+        <details style="margin:4px 0 12px"><summary style="cursor:pointer;font-weight:600;font-size:13.5px">Supplier's bank details (optional — for paying them)</summary>
+          <div class="grid2" style="margin-top:10px">
+            <div class="field"><label for="sBankHolder">Account holder name</label><input id="sBankHolder"></div>
+            <div class="field"><label for="sIfsc">IFSC code</label><input id="sIfsc" style="text-transform:uppercase" placeholder="e.g. SBIN0001234"><p class="msg" id="sIfscMsg"></p><div id="sIfscBadges"></div></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="sBankName">Bank name</label><input id="sBankName"></div>
+            <div class="field"><label for="sBankBranch">Branch</label><input id="sBankBranch"></div>
+          </div>
+          <div class="grid2">
+            <div class="field"><label for="sAccount">Account number</label><input id="sAccount" inputmode="numeric" autocomplete="off"></div>
+            <div class="field"><label for="sAccountConfirm">Confirm account number</label><input id="sAccountConfirm" inputmode="numeric" autocomplete="off"></div>
+          </div>
+        </details>
+        <div class="grid3">
           <div class="field"><label>Email</label><input id="sEmail" type="email"><p class="sub" style="margin:4px 0 0;font-size:11.5px">📧 Optional. The supplier is emailed a login link to view only their own purchases, payments &amp; balance.</p></div>
           <div class="field"><label>Phone</label><input id="sPhone"></div>
         </div>
@@ -461,7 +491,7 @@
         <p class="msg" id="supplierMsg"></p>
       </div>
       <div class="card">
-        <table><thead><tr><th>Legal Name</th><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th></th></tr></thead>
+        <table><thead><tr><th>Legal Name</th><th>Name</th><th>GSTIN</th><th>State</th><th>Phone</th><th>Bank</th><th></th></tr></thead>
         <tbody id="suppliersTable"></tbody></table>
       </div>
     </div>
@@ -1010,6 +1040,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="assets/indian-states.js"></script>
+<script src="/js/visutra-autofill.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="assets/label-sku-extract.js"></script>
 <script src="assets/label-stock-core.js"></script>

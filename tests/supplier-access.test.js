@@ -10,7 +10,7 @@ const U = 'users/' + A.uid;
 const RAJ = { uid: '11111111-0000-0000-0000-000000000001', email: 'raj@fabrics.com' };
 async function world(){
   await reset();
-  await pool.query('truncate public.account_approvals; truncate auth.users');
+  await pool.query('truncate public.account_approvals; truncate auth.users cascade');   // cascade: tool_usage rows point at users
   await seed(U, { email: A.email, businessName: 'Seller A Traders', profileComplete: true, stateCode: '09' });
   await seed('users/' + B.uid, { email: B.email, businessName: 'Seller B Co', profileComplete: true });
   await seed(U + '/suppliers/s1', { name: 'Raj Fabrics', email: 'Raj@Fabrics.com ', phone: '9990001111' });

@@ -31,7 +31,7 @@ function loadPage(rel, identity, opts = {}){
   const stats = { reads: 0, rpcs: 0 };
   const w = baseWindow(html, 'https://visutra.in/' + rel + (opts.query || ''), identity, stats, opts.before);
   const code = [read('billing/assets/vt-firebase-compat.js'), read('billing/assets/firebase-config.js'),
-    ...locals.map(s => fs.readFileSync(path.resolve(dir, s), 'utf8')), inline, 'window.db=db;window.auth=auth;', opts.hook || ''].join('\n;\n');
+    ...locals.map(s => fs.readFileSync(s.startsWith('/') ? path.join(R, s) : path.resolve(dir, s), 'utf8')), inline, 'window.db=db;window.auth=auth;', opts.hook || ''].join('\n;\n');
   w.eval(code);
   return { w, stats, $: id => w.document.getElementById(id) };
 }

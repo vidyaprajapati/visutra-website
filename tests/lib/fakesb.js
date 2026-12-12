@@ -55,6 +55,12 @@ function makeClient(getIdentity, stats) {
       order(c, o) { const { sql } = colSql(c); st.order.push(`${sql} ${o && o.ascending === false ? 'desc' : 'asc'} ${o && o.nullsFirst ? 'nulls first' : 'nulls last'}`); return b; },
       range(a, z) { st.range = [a, z]; return b; },
       maybeSingle() { st.single = true; return b; },
+      insert(row) {   // plain-table insert as the signed-in user (RLS applies), like supabase-js
+        const rows = [].concat(row), cols = Object.keys(rows[0] || {}), vals = [];
+        const ph = rows.map(r => '(' + cols.map(c => { vals.push(r[c] !== null && typeof r[c] === 'object' ? JSON.stringify(r[c]) : r[c]); return '$' + vals.length; }).join(',') + ')').join(',');
+        const sql = `insert into ${table} (${cols.map(c => '"' + c + '"').join(',')}) values ${ph}`;
+        return asUser(getIdentity(), c => c.query(sql, vals)).then(() => ({ data: null, error: null }), e => ({ data: null, error: { message: e.message } }));
+      },
       then(res, rej) {
         const sql = `select path, data, version, created_at from ${table}` + (st.where.length ? ' where ' + st.where.join(' and ') : '') +
           (st.order.length ? ' order by ' + st.order.join(', ') : '') +
@@ -109,4 +115,4 @@ async function seed(path, data) { await pool.query('insert into public.docs(path
 async function read(path) { const r = await pool.query('select data from public.docs where path=$1', [path]); return r.rows[0] ? r.rows[0].data : undefined; }
 async function list(prefix) { const r = await pool.query("select path,data from public.docs where path like $1 order by path", [prefix + '%']); return r.rows; }
 async function reset() { await pool.query('truncate public.docs'); }
-module.exports = { makeClient, seed, read, list, reset, pool };
+module.exports = { makeClient, seed, read, list, reset, pool, asUser };

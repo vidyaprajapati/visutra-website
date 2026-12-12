@@ -66,6 +66,7 @@ auth.onAuthStateChanged(async user => {
     onFilingTypeChange();
     initSignaturePad();
     await loadProfile();
+    initAutofill();
     await loadProducts();
     await loadCustomers();
     await loadSuppliers();
@@ -165,6 +166,39 @@ document.querySelectorAll('.nav-link').forEach(link => {
 
 function signOut(){ auth.signOut().then(()=> window.location.href = 'login.html'); }
 
+/* ---------------- Pincode / IFSC autofill (/js/visutra-autofill.js) ---------------- */
+const AF_FORMS = {};
+let bankMicrFound = '';
+function initAutofill(){
+  if(!window.VisutraAutofill) return;
+  AF_FORMS.bizPin = VisutraAutofill.pincode({ pin:'#bizPincode', city:'#bizCity', state:'#bizState', msg:'#bizPinMsg' });
+  AF_FORMS.cPin = VisutraAutofill.pincode({ pin:'#cPincode', city:'#cCity', state:'#cState', msg:'#cPinMsg', onResult: showCustomerTax });
+  AF_FORMS.sPin = VisutraAutofill.pincode({ pin:'#sPincode', city:'#sCity', state:'#sState', msg:'#sPinMsg' });
+  AF_FORMS.bankIfsc = VisutraAutofill.ifsc({ ifsc:'#bankIfsc', bank:'#bankName', branch:'#bankBranch', badges:'#bankIfscBadges', msg:'#bankIfscMsg', onResult: r => { bankMicrFound = r.ok ? r.micr : ''; } });
+  AF_FORMS.sIfsc = VisutraAutofill.ifsc({ ifsc:'#sIfsc', bank:'#sBankName', branch:'#sBankBranch', badges:'#sIfscBadges', msg:'#sIfscMsg' });
+  const cs = document.getElementById('cState'); if(cs) cs.addEventListener('change', () => showCustomerTax());
+}
+// place of supply → tax type, shown under the customer's State
+function showCustomerTax(){
+  const el = document.getElementById('cTaxType'); if(!el) return;
+  const code = document.getElementById('cState').value, home = (businessData && (businessData.stateCode || String(businessData.gstin || '').slice(0, 2))) || '09';
+  el.textContent = code ? (window.VisutraAutofill ? VisutraAutofill.taxType(code, home) : (code === home ? 'CGST+SGST' : 'IGST')) + ' (place of supply ' + code + ')' : '—';
+}
+// the address printed on invoices: street address, then city - pincode if they are not already in it
+function addressWithPin(x){
+  const a = String((x && x.address) || '').trim(), city = String((x && x.city) || '').trim(), pin = String((x && x.pincode) || '').trim();
+  const tail = [city && !a.toLowerCase().includes(city.toLowerCase()) ? city : '', pin && !a.includes(pin) ? pin : ''].filter(Boolean).join(' - ');
+  return tail ? (a ? a + '\n' + tail : tail) : a;
+}
+function maskAccountNo(v){ return window.VisutraAutofill ? VisutraAutofill.maskAccount(v) : String(v || '').replace(/.(?=.{4})/g, 'X'); }
+// bank details: account number typed twice, IFSC in the right shape
+function bankProblem(acc, confirm, ifsc){
+  if(acc && !/^[0-9A-Za-z]{6,20}$/.test(acc)) return 'Account number should be 6 to 20 letters or digits, without spaces.';
+  if(acc && acc !== confirm) return 'The two account numbers do not match — please type it again.';
+  if(ifsc && !/^[A-Z]{4}0[A-Z0-9]{6}$/.test(ifsc)) return 'IFSC is 11 characters: 4 letters, then 0, then 6 letters or digits.';
+  return '';
+}
+
 /* ---------------- Business profile ---------------- */
 async function loadProfile(){
   const snap = await db.collection('users').doc(currentUser.uid).get();
@@ -175,6 +209,9 @@ async function loadProfile(){
   document.getElementById('bizAddress').value = businessData.address || '';
   document.getElementById('bizState').value = businessData.stateCode || '';
   document.getElementById('bizPhone').value = businessData.phone || '';
+  document.getElementById('bizPincode').value = businessData.pincode || '';
+  document.getElementById('bizCity').value = businessData.city || '';
+  if(window.VisutraAutofill) VisutraAutofill.setHomeState(businessData.stateCode || String(businessData.gstin || '').slice(0, 2));
   if(businessData.signature){
     document.getElementById('sigPreview').src = businessData.signature;
     document.getElementById('sigPreviewWrap').classList.remove('hidden');
@@ -186,7 +223,9 @@ async function loadProfile(){
   document.getElementById('bankHolderName').value = bank.holderName || '';
   document.getElementById('bankName').value = bank.bankName || '';
   document.getElementById('bankAccountNumber').value = bank.accountNumber || '';
+  document.getElementById('bankAccountConfirm').value = bank.accountNumber || '';
   document.getElementById('bankIfsc').value = bank.ifsc || '';
+  document.getElementById('bankBranch').value = bank.branch || '';
   document.getElementById('bankUpiId').value = bank.upiId || '';
   if(bank.qrImage){
     document.getElementById('bankQrPreview').src = bank.qrImage;
@@ -203,9 +242,14 @@ async function saveProfile(){
     address: document.getElementById('bizAddress').value.trim(),
     stateCode: stateCode,
     state: stateNameByCode(stateCode),
-    phone: document.getElementById('bizPhone').value.trim()
+    phone: document.getElementById('bizPhone').value.trim(),
+    pincode: document.getElementById('bizPincode').value.trim(),
+    city: document.getElementById('bizCity').value.trim(),
+    gstStateCode: stateCode, country: 'India'
   };
+  if(data.pincode && !/^[1-9][0-9]{5}$/.test(data.pincode)){ showMsg('profileMsg', 'Pincode must be 6 digits.', false); return; }
   await db.collection('users').doc(currentUser.uid).set(data, {merge:true});
+  if(window.VisutraAutofill) VisutraAutofill.setHomeState(stateCode);
   Object.assign(businessData, data);
   showMsg('profileMsg', 'Saved.', true);
 }
@@ -336,10 +380,14 @@ async function saveBankDetails(){
     holderName: document.getElementById('bankHolderName').value.trim(),
     bankName: document.getElementById('bankName').value.trim(),
     accountNumber: document.getElementById('bankAccountNumber').value.trim(),
-    ifsc: document.getElementById('bankIfsc').value.trim(),
+    ifsc: document.getElementById('bankIfsc').value.trim().toUpperCase(),
+    branch: document.getElementById('bankBranch').value.trim(),
+    micr: (businessData.bankDetails && businessData.bankDetails.ifsc === document.getElementById('bankIfsc').value.trim().toUpperCase() && businessData.bankDetails.micr) || bankMicrFound || '',
     upiId: document.getElementById('bankUpiId').value.trim(),
     qrImage: uploadedBankQrDataUrl || (businessData.bankDetails && businessData.bankDetails.qrImage) || ''
   };
+  const bankErr = bankProblem(bankDetails.accountNumber, document.getElementById('bankAccountConfirm').value.trim(), bankDetails.ifsc);
+  if(bankErr){ showMsg('bankMsg', bankErr, false); return; }
   await db.collection('users').doc(currentUser.uid).set({ bankDetails }, {merge: true});
   businessData.bankDetails = bankDetails;
   if(bankDetails.qrImage){
@@ -1457,13 +1505,18 @@ async function saveCustomer(){
     stateCode: stateCode,
     state: stateNameByCode(stateCode),
     email: document.getElementById('cEmail').value.trim(),
-    phone: document.getElementById('cPhone').value.trim()
+    phone: document.getElementById('cPhone').value.trim(),
+    pincode: document.getElementById('cPincode').value.trim(),
+    city: document.getElementById('cCity').value.trim(),
+    gstStateCode: stateCode, country: 'India'
   };
   if(!data.name){ showMsg('customerMsg', 'Customer name is required.', false); return; }
+  if(data.pincode && !/^[1-9][0-9]{5}$/.test(data.pincode)){ showMsg('customerMsg', 'Pincode must be 6 digits.', false); return; }
   const col = db.collection('users').doc(currentUser.uid).collection('customers');
   if(id){ await col.doc(id).set(data, {merge:true}); } else { await col.add(data); }
-  ['cLegalName','cName','cGstin','cAddress','cEmail','cPhone','cEditId'].forEach(f => document.getElementById(f).value = '');
-  document.getElementById('cState').value = '';
+  if(AF_FORMS.cPin) AF_FORMS.cPin.reset();
+  ['cLegalName','cName','cGstin','cAddress','cEmail','cPhone','cEditId','cPincode','cCity'].forEach(f => document.getElementById(f).value = '');
+  document.getElementById('cState').value = ''; showCustomerTax();
   showMsg('customerMsg', 'Saved.', true);
   loadCustomers();
 }
@@ -1474,9 +1527,13 @@ function editCustomer(id){
   document.getElementById('cName').value = c.name;
   document.getElementById('cGstin').value = c.gstin || '';
   document.getElementById('cAddress').value = c.address || '';
+  if(AF_FORMS.cPin) AF_FORMS.cPin.reset();
   document.getElementById('cState').value = c.stateCode || '';
   document.getElementById('cEmail').value = c.email || '';
   document.getElementById('cPhone').value = c.phone || '';
+  document.getElementById('cPincode').value = c.pincode || '';
+  document.getElementById('cCity').value = c.city || '';
+  showCustomerTax();
 }
 async function deleteCustomer(id){
   if(!confirm('Delete this customer?')) return;
@@ -1573,12 +1630,13 @@ async function loadSuppliers(){
 function renderSuppliers(){
   document.getElementById('suppliersTable').innerHTML = suppliersCache.map(s => `
     <tr><td>${esc(s.legalName || '—')}</td><td>${esc(s.name)}</td><td>${esc(s.gstin||'—')}</td><td>${esc(s.state||'')}</td><td>${esc(s.phone||'')}</td>
+    <td>${s.bankDetails && s.bankDetails.accountNumber ? esc((s.bankDetails.bankName ? s.bankDetails.bankName + ' · ' : '') + maskAccountNo(s.bankDetails.accountNumber)) : '—'}</td>
     <td class="row-actions">
       <button class="btn small" onclick="openSupplierLedger('${s.id}')">Ledger</button>
       ${s.email ? `<button class="btn small" title="Email ${esc(s.email)} a link to view their own purchases, payments and balance" onclick="inviteSupplierById('${s.id}')">Invite</button>` : ''}
       <button class="btn small" onclick="editSupplier('${s.id}')">Edit</button>
       <button class="btn small danger" onclick="deleteSupplier('${s.id}')">Delete</button>
-    </td></tr>`).join('') || '<tr><td colspan="6" style="color:var(--muted)">No suppliers yet.</td></tr>';
+    </td></tr>`).join('') || '<tr><td colspan="7" style="color:var(--muted)">No suppliers yet.</td></tr>';
 }
 async function saveSupplier(){
   const id = document.getElementById('sEditId').value;
@@ -1591,14 +1649,28 @@ async function saveSupplier(){
     stateCode: stateCode,
     state: stateNameByCode(stateCode),
     email: document.getElementById('sEmail').value.trim(),
-    phone: document.getElementById('sPhone').value.trim()
+    phone: document.getElementById('sPhone').value.trim(),
+    pincode: document.getElementById('sPincode').value.trim(),
+    city: document.getElementById('sCity').value.trim(),
+    gstStateCode: stateCode, country: 'India',
+    bankDetails: {
+      holderName: document.getElementById('sBankHolder').value.trim(),
+      bankName: document.getElementById('sBankName').value.trim(),
+      ifsc: document.getElementById('sIfsc').value.trim().toUpperCase(),
+      branch: document.getElementById('sBankBranch').value.trim(),
+      accountNumber: document.getElementById('sAccount').value.replace(/\s/g, '')
+    }
   };
   if(!data.name){ showMsg('supplierMsg', 'Supplier name is required.', false); return; }
+  if(data.pincode && !/^[1-9][0-9]{5}$/.test(data.pincode)){ showMsg('supplierMsg', 'Pincode must be 6 digits.', false); return; }
+  const sBankErr = bankProblem(data.bankDetails.accountNumber, document.getElementById('sAccountConfirm').value.replace(/\s/g, ''), data.bankDetails.ifsc);
+  if(sBankErr){ showMsg('supplierMsg', sBankErr, false); return; }
   if(data.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)){ showMsg('supplierMsg', 'That email address doesn\'t look right.', false); return; }
   const col = db.collection('users').doc(currentUser.uid).collection('suppliers');
   const previousEmail = id ? ((suppliersCache.find(x => x.id === id) || {}).email || '') : '';
   if(id){ await col.doc(id).set(data, { merge: true }); } else { await col.add(data); }
-  ['sLegalName','sName','sGstin','sAddress','sEmail','sPhone','sEditId'].forEach(f => document.getElementById(f).value = '');
+  if(AF_FORMS.sPin) AF_FORMS.sPin.reset(); if(AF_FORMS.sIfsc) AF_FORMS.sIfsc.reset();
+  ['sLegalName','sName','sGstin','sAddress','sEmail','sPhone','sEditId','sPincode','sCity','sBankHolder','sBankName','sIfsc','sBankBranch','sAccount','sAccountConfirm'].forEach(f => document.getElementById(f).value = '');
   document.getElementById('sState').value = '';
   showMsg('supplierMsg', 'Saved.', true);
   loadSuppliers();
@@ -1650,9 +1722,19 @@ function editSupplier(id){
   document.getElementById('sName').value = s.name;
   document.getElementById('sGstin').value = s.gstin || '';
   document.getElementById('sAddress').value = s.address || '';
+  if(AF_FORMS.sPin) AF_FORMS.sPin.reset(); if(AF_FORMS.sIfsc) AF_FORMS.sIfsc.reset();
   document.getElementById('sState').value = s.stateCode || '';
   document.getElementById('sEmail').value = s.email || '';
   document.getElementById('sPhone').value = s.phone || '';
+  document.getElementById('sPincode').value = s.pincode || '';
+  document.getElementById('sCity').value = s.city || '';
+  const b = s.bankDetails || {};
+  document.getElementById('sBankHolder').value = b.holderName || '';
+  document.getElementById('sBankName').value = b.bankName || '';
+  document.getElementById('sIfsc').value = b.ifsc || '';
+  document.getElementById('sBankBranch').value = b.branch || '';
+  document.getElementById('sAccount').value = b.accountNumber || '';
+  document.getElementById('sAccountConfirm').value = b.accountNumber || '';
 }
 async function deleteSupplier(id){
   if(!confirm('Delete this supplier? Their past purchase and payment records are kept.')) return;
@@ -3026,9 +3108,9 @@ async function saveAndGenerate(sendEmail){
   const invoiceData = {
     invoiceNo, date: dateVal, reverseCharge,
     sellerUid: currentUser.uid, // required so the public_invoices Firestore rule can enforce ownership
-    business: { ...businessData },
+    business: { ...businessData, address: addressWithPin(businessData) },
     customerId: custId, // lets Customer Dashboard match invoices reliably — older invoices predate this field, see its fallback match
-    customer: { legalName:customer.legalName, name:customer.name, gstin:customer.gstin, address:customer.address, state:customer.state, stateCode:customer.stateCode, email:customer.email },
+    customer: { legalName:customer.legalName, name:customer.name, gstin:customer.gstin, address:addressWithPin(customer), state:customer.state, stateCode:customer.stateCode, email:customer.email, pincode: customer.pincode || '' },
     items: lineItems.map(li => ({...li, taxable: lineTaxable(li)})),
     subtotal: totals.subtotal, cgst: totals.cgst, sgst: totals.sgst, igst: totals.igst, grandTotal: totals.grand,
     sameState: totals.sameState,
@@ -3229,7 +3311,7 @@ function buildInvoicePDF(inv){
     if(bank.holderName){ doc.text(`Account Holder: ${bank.holderName}`, 40, by); by += 11; }
     if(bank.bankName){ doc.text(`Bank: ${bank.bankName}`, 40, by); by += 11; }
     if(bank.accountNumber){ doc.text(`A/c No: ${bank.accountNumber}`, 40, by); by += 11; }
-    if(bank.ifsc){ doc.text(`IFSC: ${bank.ifsc}`, 40, by); by += 11; }
+    if(bank.ifsc){ doc.text(`IFSC: ${bank.ifsc}${bank.branch ? '  (' + bank.branch + ')' : ''}`, 40, by); by += 11; }
     if(bank.upiId){ doc.text(`UPI: ${bank.upiId}`, 40, by); by += 11; }
     if(bank.qrImage){
       try{ doc.addImage(bank.qrImage, 'PNG', 40, by + 4, 70, 70); }catch(e){}

@@ -44,6 +44,12 @@
     </div>
     <div class="field"><label for="cpUsername">Choose a username</label><input type="text" id="cpUsername" placeholder="letters, numbers, underscores only" oninput="this.value=this.value.replace(/[^a-zA-Z0-9_]/g,'').toLowerCase()"></div>
 
+    <div class="grid2">
+      <div class="field"><label for="cpPincode">Pincode <span style="text-transform:none;color:var(--muted)">(optional)</span></label><input id="cpPincode" placeholder="e.g. 201206"><p class="msg" id="cpPinMsg"></p></div>
+      <div class="field"><label for="cpCity">City / district</label><input id="cpCity"></div>
+    </div>
+    <div class="field"><label for="cpState">State</label><input id="cpState"><input type="hidden" id="cpStateCode"></div>
+
     <button class="btn primary" style="width:100%" onclick="saveProfile()">Continue</button>
     <p class="msg" id="cpMsg"></p>
   </div>
@@ -52,14 +58,17 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/vt-firebase-compat.js"></script>
 <script src="assets/firebase-config.js"></script>
+<script src="/js/visutra-autofill.js"></script>
 <script>
-let currentUser = null;
+if(window.VisutraAutofill) VisutraAutofill.pincode({ pin:'#cpPincode', city:'#cpCity', state:'#cpState', stateCode:'#cpStateCode', msg:'#cpPinMsg' });
+let currentUser = null, snapData = null;
 
 auth.onAuthStateChanged(async user => {
   const verified = user && (user.emailVerified || user.providerData.some(p => p.providerId === 'google.com'));
   if(!verified){ window.location.href = 'login.html'; return; }
   currentUser = user;
   const snap = await db.collection('users').doc(user.uid).get();
+  snapData = snap.exists ? snap.data() : null;
   if(snap.exists && snap.data().profileComplete){
     window.location.href = postLoginTarget();
     return;
@@ -116,13 +125,23 @@ async function saveProfile(){
     return;
   }
 
+  const pincode = document.getElementById('cpPincode').value.trim();
+  if(pincode && !/^[1-9][0-9]{5}$/.test(pincode)){ showMsg('Pincode must be 6 digits (or leave it empty).', false); return; }
+  const place = {};
+  if(pincode){
+    place.pincode = pincode; place.city = document.getElementById('cpCity').value.trim(); place.country = 'India';
+    const st = document.getElementById('cpState').value.trim(), code = document.getElementById('cpStateCode').value || (window.VisutraAutofill ? VisutraAutofill.stateCodeOf(st) : '');
+    const had = snapData || {};   // never overwrite a state already set in the Business Profile
+    if(st && !had.stateCode){ place.state = st; if(code){ place.stateCode = code; place.gstStateCode = code; } }
+  }
+
   showMsg('Saving…', true);
   const location = await captureLocation();
 
-  await db.collection('users').doc(currentUser.uid).set({
+  await db.collection('users').doc(currentUser.uid).set(Object.assign({
     fullName: name, businessType, mobileNumber: mobile, username,
     location: location || null, profileComplete: true
-  }, {merge: true});
+  }, place), {merge: true});
   await db.collection('usernames').doc(username).set({ uid: currentUser.uid, email: currentUser.email });
 
   window.location.href = postLoginTarget();
