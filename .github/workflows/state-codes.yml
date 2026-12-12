@@ -1,0 +1,49 @@
+# VISUTRA — weekly check of the GST state code list against the official e-way bill page
+#   https://docs.ewaybillgst.gov.in/apidocs/state-code.html
+#
+# Every Monday 08:47 IST (and on demand: Actions → "GST state codes" → Run workflow):
+#   • reads the official list and compares it with data/gst-state-codes.json
+#   • nothing changed → done (the run summary says "No change")
+#   • something changed → opens a pull request that updates the list and the generated lists in
+#     billing/assets/indian-states.js and js/visutra-autofill.js. Merge it to put it on the site.
+#     Nothing on visutra.in changes until you merge.
+#   • the page can't be read, or doesn't look like the list → the run fails and GitHub emails you; nothing changes.
+#
+# One-time setting (for the pull request): Settings → Actions → General → Workflow permissions →
+#   tick "Allow GitHub Actions to create and approve pull requests".
+name: GST state codes
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Compare with the official list
+        id: codes
+        run: node scripts/update-state-codes.js
+      - name: Open a pull request with the changes
+        if: steps.codes.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: auto/gst-state-codes
+          delete-branch: true
+          commit-message: 'GST state codes: update from the official e-way bill list'
+          title: 'GST state codes changed on the official list'
+          body-path: .state-codes-changes.md
+          add-paths: |
+            data/gst-state-codes.json
+            billing/assets/indian-states.js
+            js/visutra-autofill.js
