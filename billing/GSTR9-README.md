@@ -12,8 +12,10 @@ The page builds every GSTR-9 table for a financial year from the seller's own da
 | `billing/assets/gstr9-page.js` | Loads data, draws the steps, saves, exports Excel/PDF, Mark as Final |
 | `billing/assets/gstr9-engine.js` | Pure calculations: every table, turnover, applicability, checks R1–R7 (tested without a browser) |
 | `billing/assets/gstr9-config.json` | **Limits, dates, TCS rate, tolerance and the GSTR-9 table layout per year** — no limits in the code |
+| `billing/assets/gstr1-import.js` | Reads old filed GSTR-1 in any form — portal ZIP/JSON, offline-tool Excel, the summary PDF, typed totals — into the portal's GSTR-1 JSON |
 | `supabase/gstr9.sql` | Database rule that makes "Mark as Final" permanent (run once) |
 | `tests/gstr9-engine.test.js`, `tests/gstr9-page.test.js`, `tests/fixtures/gstr9-sample.js` | Tests + a sample year with planted mistakes |
+| `tests/gstr1-old.test.js`, `tests/gstr1-old-page.test.js`, `tests/fixtures/gstr1-old-samples.js` | Old years + every way of adding filed GSTR-1 |
 
 Reused, not changed: the shared GST engine `billing/assets/gst-returns.js` (GSTR-1 JSON, GSTR-2B parsing), the GST Online Seller imports and TCS figures, Billing invoices and products, Purchase Entry (seller and buyer side), suppliers.
 
@@ -70,7 +72,22 @@ The page also warns that FY 2025-26 ITC could only be claimed up to **30 Nov 202
 - **PDF**: VISUTRA header, GSTIN, year, generated date, every table, check summary, mismatch list.
 - **Mark as Final**: saves a snapshot of all tables and locks the return. The database refuses any later change to the return, its uploads or the snapshot (`VT_LOCKED`). The snapshot's Excel can still be downloaded.
 
-## Test checklist (automated — `node --test tests/gstr9-*.test.js`)
+## Old years and old filed GSTR-1
+
+Every year from FY 2017-18 is in the config. FY 2017-18 to 2023-24 use layout `v2017` (the form before the FY 2024-25 revision: no 4G1, 5C1, 6A1, 6A2, 7A1, 7A2, 8H1). Each year has its own due date, ITC cut-off, GSTR-9C rule, and `timeBarredAfter` (due date + 3 years — the portal refuses the return after that, section 44 as amended by the Finance Act 2023). TCS is read per month from `tcsRates`: none before 1 Oct 2018, 1 %, 0.5 % from 10 Jul 2024 (July 2024 accepts either).
+
+Step 3 → A takes the filed GSTR-1 as:
+
+| Form | How | What you get |
+|---|---|---|
+| ZIP / JSON | Portal → Returns Dashboard → GSTR-1 → Download → Generate JSON | Every invoice — R1 compares invoice by invoice. Several JSON parts in one ZIP are joined. |
+| Excel | GST Offline Tool workbook (b2b or "b2b,sez,de", b2cl, b2cs, cdnr, cdnur, exp, exemp, hsn) — pick the month first | Every invoice; tax worked out from rate and place of supply |
+| PDF | GSTR-1 → View → Download PDF | Table totals only, shown in a form to check before saving; cross-checked with the PDF's "Total Liability" line |
+| Typed totals | "Type totals" | Totals (and optional HSN rows); "Edit" later |
+
+Totals-only entries (PDF, typed) are compared with books in total only. A month with no books (before you used VISUTRA) shows "no books" in R1 instead of a mismatch.
+
+## Test checklist (automated — `node --test tests/gstr9-*.test.js tests/gstr1-old*.test.js`)
 
 The sample year (`tests/fixtures/gstr9-sample.js`) has Billing B2B/B2C invoices, Amazon/Flipkart/Meesho imports with Meesho returns, purchases from two suppliers, a GSTR-2B with one missing and one extra invoice, operator TCS figures, and two months of GSTR-3B — each with one planted mistake:
 
@@ -90,7 +107,8 @@ The sample year (`tests/fixtures/gstr9-sample.js`) has Billing B2B/B2C invoices,
 
 - **No GST portal offline-tool JSON export.** Its format could not be checked against a real export, so the page gives Excel/PDF to type from (as planned: add it later as "beta" once a real export is available to check against).
 - **GSTR-3B is typed** (with "Fill from books" to start). The 3B PDF/JSON is not read.
-- **Filed GSTR-1 must be the JSON** from the portal / Returns Offline Tool; the filed-return Excel is not read.
+- **The GSTR-1 PDF reader is best effort.** It was built from the portal's published layout, not a real filed PDF, so every figure is shown for you to check before saving. HSN rows and amendments are not read from the PDF (type HSN rows in the form; amendments go in step 4).
+- Purchases, GSTR-2B and GSTR-3B for old years are added the same way as for the current year (step 3 B/C).
 - Amendments made during the year (GSTR-1 Tables 9A/9C/10) are not split automatically into 4K/4L and 5J/5K — type them in step 4.
 - Edits made by hand on the GST Online Seller GSTR-1 report screen (B2CS/HSN overrides) are not carried into "books"; upload the filed GSTR-1 for those months — Part II then uses the filed figures.
 - Billing has no credit/debit notes; 4I/4J/5H/5I come from filed GSTR-1 (B2B notes) or step 4.

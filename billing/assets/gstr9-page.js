@@ -10,7 +10,7 @@
    purchaseProducts, buyerPurchases, buyerSuppliers, gstProfiles. */
 let currentUser = null;
 const G9 = { cfg: null, year: null, format: null, fy: '', gstin: '', profile: {}, gstins: [], ret: null, uploads: [], snapshots: [],
-  raw: null, res: null, step: 1, final: false, saveTimer: null, help: {} };
+  raw: null, res: null, step: 1, final: false, saveTimer: null, help: {}, tot: null };
 window.G9 = G9;   // for the browser console and the tests
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -49,6 +49,7 @@ auth.onAuthStateChanged(async user => {
 /* ================= load & compute ================= */
 async function selectReturn(){
   G9.year = G9.cfg.years[G9.fy]; G9.format = G9.cfg.formats[G9.year.format];
+  G9.tot = null;
   try{ localStorage.setItem('vtG9Sel', JSON.stringify({ gstin: G9.gstin, fy: G9.fy, step: G9.step })); }catch(e){}
   msg('');
   $('g9Body').innerHTML = '<div class="card"><p class="sub" style="margin:0">Loading your data for ' + esc(G9.gstin) + ' · ' + esc(G9.year.label) + '…</p></div>';
@@ -143,9 +144,18 @@ function renderBanner(){
     <div class="g9-note ${a.level === 'optional' ? 'green' : 'blue'}"><b>${esc(a.text)}</b> PAN-level aggregate turnover ${inr(G9.res.turnover.pan)}
       (this GSTIN ${inr(G9.res.turnover.gstin)}${numIn(G9.ret.settings.otherPanTurnover) ? ` + other GSTINs ${inr(G9.ret.settings.otherPanTurnover)}` : ''}).
       Limits: optional up to ${inr(G9.year.optionalUpTo)}, GSTR-9C above ${inr(G9.year.gstr9cAbove)}.</div>
-    <div class="g9-note">Due date <b>${VTG9.fmtDate(G9.year.dueDate)}</b>${days >= 0 ? ` — ${days} day${days === 1 ? '' : 's'} left` : ' — <b>overdue</b> (late fee applies)'}.
-      ITC for ${esc(G9.fy)} could only be claimed in GSTR-3B up to <b>${VTG9.fmtDate(G9.year.itcCutoff)}</b> (section 16(4)) — GSTR-9 cannot bring missed ITC back.</div>
+    ${dueNote(days, today)}
+    <div class="g9-note">ITC for ${esc(G9.fy)} could only be claimed in GSTR-3B up to <b>${VTG9.fmtDate(G9.year.itcCutoff)}</b> (section 16(4)) — GSTR-9 cannot bring missed ITC back.${G9.year.itcNote ? ' ' + esc(G9.year.itcNote) : ''}
+      ${G9.year.gstr9cNote ? `GSTR-9C for this year: ${esc(G9.year.gstr9cNote)}.` : ''}</div>
     ${G9.final ? `<div class="g9-note green"><b>Marked as final</b> on ${esc(stamp(G9.ret.finalizedAt))}. The data is locked — GSTR-9 can't be revised after filing.</div>` : ''}`;
+}
+function dueNote(days, today){
+  const y = G9.year, bar = y.timeBarredAfter, extra = y.dueNote ? ` (${esc(y.dueNote)})` : '';
+  if(days >= 0) return `<div class="g9-note">Due date <b>${VTG9.fmtDate(y.dueDate)}</b>${extra} — ${days} day${days === 1 ? '' : 's'} left.</div>`;
+  if(bar && today > bar) return `<div class="g9-note red">Due date was <b>${VTG9.fmtDate(y.dueDate)}</b>${extra}. The GST portal no longer accepts GSTR-9 for ${esc(G9.fy)}: returns can't be filed more than 3 years after their due date (section 44, from the Finance Act 2023).
+    Use this page to check your old records, or to reply to a notice for this year.</div>`;
+  const left = bar ? Math.ceil((new Date(bar) - new Date(today)) / 864e5) : null;
+  return `<div class="g9-note ${left != null && left <= 60 ? 'red' : ''}">Due date was <b>${VTG9.fmtDate(y.dueDate)}</b>${extra} — <b>overdue</b> (late fee applies).${bar ? ` If you haven't filed it, the portal accepts it only until <b>${VTG9.fmtDate(bar)}</b> (3 years after the due date)${left != null ? ` — ${left} day${left === 1 ? '' : 's'} left` : ''}.` : ''}</div>`;
 }
 const stamp = t => { const s = t && (t.toDate ? t.toDate() : t.__ts ? new Date(t.__ts) : new Date(t)); return s && !isNaN(s) ? s.toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : ''; };
 function stepState(i){
@@ -180,7 +190,7 @@ function step1(){
           : `<input id="g9Gstin" data-keep="1" maxlength="15" placeholder="e.g. 09ABCDE1234F1Z5" style="text-transform:uppercase">`}
         <p class="sub" style="margin-top:4px">Billing invoices and purchases are included for your Business Profile GSTIN (${esc(G9.profile.gstin || 'not set')}). Marketplace imports are read for any GSTIN saved in GST Online Seller.</p></div>
       <div class="field"><label for="g9Fy">Financial year</label><select id="g9Fy" data-keep="1">${years.map(y => `<option value="${esc(y)}" ${y === G9.fy ? 'selected' : ''}>${esc(G9.cfg.years[y].label)}</option>`).join('')}</select>
-        <p class="sub" style="margin-top:4px">Due date ${VTG9.fmtDate(G9.cfg.years[G9.fy].dueDate)}.</p></div>
+        <p class="sub" style="margin-top:4px">Due date ${VTG9.fmtDate(G9.cfg.years[G9.fy].dueDate)}. Every year from FY 2017-18 is here — for an old year, add the GSTR-1 you filed in step 3 (ZIP, Excel, PDF or typed totals).</p></div>
     </div>
     <button class="btn primary" data-keep="1" onclick="pickReturn()">Open this return</button>
     <div class="g9-note blue" style="margin-top:14px"><b>How it works:</b> your own data is pulled automatically (step 2). Then upload what the GST portal shows (step 3), add the few things only you know (step 4), fix the mismatches the checks find (step 5), and copy the finished tables into the portal (steps 6–7).</div>
@@ -234,10 +244,19 @@ function step3(){
     <p class="sub">Upload what you actually <b>filed</b>. GSTR-9 on the portal is filled from your filed returns, so these decide Part II, and the checks compare them with your books.</p>
     <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin-bottom:6px"><input type="checkbox" ${q ? 'checked' : ''} onchange="G9.ret.settings.quarterly=this.checked;save();recompute();renderStep()"> I file quarterly (QRMP scheme) — GSTR-1 and GSTR-3B per quarter</label>
 
-    <details class="g9-m" open><summary>A · Filed GSTR-1 <span class="badge ${g1.length ? 'ok' : 'warn'}">${g1.length} file(s)</span></summary><div>
-      <p class="sub">GST portal → Returns Dashboard → GSTR-1 → <b>Download filed return / JSON</b> (or the JSON from the Returns Offline Tool). One file per ${q ? 'quarter' : 'month'}; you can pick several at once.</p>
-      <div class="g9-drop"><input type="file" id="g9G1File" accept=".json,application/json" multiple onchange="uploadGstr1(this)"></div>
-      ${ups(g1, u => '<b>' + esc(VTG9.periodLabel(u.months)) + '</b>')}
+    <details class="g9-m" open><summary>A · Filed GSTR-1 <span class="badge ${g1Missing().length ? 'warn' : 'ok'}">${g1.length} file(s)</span></summary><div>
+      <p class="sub" style="margin-bottom:4px">Any of these works, for this year or an old one — you can pick several files at once:</p>
+      <ul class="g9-ways">
+        <li><b>ZIP or JSON</b> from the GST portal: Returns Dashboard → GSTR-1 → <b>Download</b> → Generate JSON file. Best — every invoice is checked.</li>
+        <li><b>Excel</b>: the GST Offline Tool workbook (sheets b2b, b2cl, b2cs, cdnr, cdnur, exp, exemp, hsn). Pick the ${q ? 'quarter' : 'month'} first.</li>
+        <li><b>PDF</b> of the filed return (GSTR-1 → View → Download PDF). Only totals are read, and you check them before saving.</li>
+        <li>No file? <b>Type the totals</b> from the filed return.</li></ul>
+      <div class="g9-row"><div class="field"><label for="g9G1Period">${q ? 'Quarter' : 'Month'} (for Excel, PDF and typed totals)</label><select id="g9G1Period">${periodOptions(G9.tot && G9.tot.period)}</select></div>
+        <div class="field" style="flex:1"><label for="g9G1File">Filed GSTR-1 file(s) — .zip .json .xlsx .pdf</label><input type="file" id="g9G1File" accept=".json,.zip,.xlsx,.xls,.pdf,application/json,application/zip,application/pdf" multiple onchange="uploadGstr1(this)"></div>
+        <button class="btn small" id="g9TypeBtn" onclick="openTotals()">Type totals</button></div>
+      <div id="g9TotForm">${G9.tot ? totalsForm() : ''}</div>
+      ${ups(g1, u => '<b>' + esc(VTG9.periodLabel(u.months)) + '</b> · ' + esc(SRC[u.source || 'json'] || u.source) + (u.source === 'typed' || u.source === 'pdf' ? ` <button class="btn small" style="padding:2px 8px" onclick="editTotals('${esc(u.id)}')">Edit</button>` : ''))}
+      ${g1.length && g1Missing().length ? `<p class="sub" style="margin:6px 0 0">Not added yet: ${g1Missing().map(esc).join(', ')}. Those ${q ? 'quarters' : 'months'} use your books.</p>` : ''}
     </div></details>
 
     <details class="g9-m" ${g1.length ? '' : 'open'}><summary>B · GSTR-2B <span class="badge ${g2.length ? 'ok' : 'warn'}">${g2.length} of 12 month(s)</span></summary><div>
@@ -254,7 +273,7 @@ function step3(){
     </div></details>
 
     <details class="g9-m"><summary>D · Marketplace TCS (operator figures)</summary><div>
-      <p class="sub">The net value each operator reported against your GSTIN (portal → Returns → TCS and TDS credit received), or just the TCS amount — the check works out the value at ${esc(G9.year.tcsRatePct)}%. Figures you saved in GST Online Seller → TCS Reconcile appear automatically. <b>TCS is a credit, not tax you owe.</b></p>
+      <p class="sub">The net value each operator reported against your GSTIN (portal → Returns → TCS and TDS credit received), or just the TCS amount — the check works out the value at ${tcsWords()}. Figures you saved in GST Online Seller → TCS Reconcile appear automatically. <b>TCS is a credit, not tax you owe.</b></p>
       <div class="g9-scroll"><table class="g9-tbl"><thead><tr><th>Month</th>${ops.map(e => `<th>${esc(VTGst.ECO[e].name)} net value</th><th>${esc(VTGst.ECO[e].name)} TCS ₹</th>`).join('')}</tr></thead><tbody>
       ${months.map(m => `<tr><td>${VTG9.monthLabel(m)}</td>${ops.map(e => { const v = ((G9.ret.tcs[e] || {})[m]) || {}, t = ((G9.tcsMerged[e] || {})[m]) || {};
         return `<td><input inputmode="decimal" value="${v.net != null && v.net !== '' ? esc(v.net) : (t.from === 'tool' ? esc(t.net) : '')}" placeholder="${t.from === 'tool' ? 'from GST Online Seller' : ''}" aria-label="${esc(e)} ${m} net value" onchange="setTcs('${e}','${m}','net',this.value)"></td><td><input inputmode="decimal" value="${v.tax != null ? esc(v.tax) : ''}" aria-label="${esc(e)} ${m} TCS" onchange="setTcs('${e}','${m}','tax',this.value)"></td>`; }).join('')}</tr>`).join('')}
@@ -271,6 +290,11 @@ const G3F = [
   ['t4a', '4(A) ITC available (total of 4A(1)–(5))', ['I', 'C', 'S', 'Ce']],
   ['t4b', '4(B) ITC reversed', ['I', 'C', 'S', 'Ce']]
 ];
+function tcsWords(){
+  const r = (G9.year.tcsRates || []).filter(x => x.from <= G9.year.end);
+  if(!r.length) return esc(G9.year.tcsRatePct) + '%';
+  return r.map((x, i) => (i ? ', ' : '') + esc(x.pct) + '%' + (i || x.from > G9.year.start ? ' from ' + VTG9.fmtDate(x.from) : '')).join('') + (r[0].from > G9.year.start ? ' (no TCS before that)' : '');
+}
 function g3Block(m, q){
   const g = G9.ret.gstr3b[m], label = q ? VTG9.periodLabel(VTG9.quarters(VTG9.fyMonths(G9.year)).find(x => x[2] === m)) : VTG9.monthLabel(m);
   const cl = G9.cfg.colLabels, val = (k, c) => g && g[k] && g[k][c] ? g[k][c] : '';
@@ -312,26 +336,128 @@ function setTcs(e, m, k, v){ G9.ret.tcs[e] = G9.ret.tcs[e] || {}; G9.ret.tcs[e][
 async function readFile(f, asBinary){
   return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; asBinary ? r.readAsArrayBuffer(f) : r.readAsText(f); });
 }
+/* ---- filed GSTR-1: JSON / ZIP / Excel / PDF / typed totals ---- */
+const SRC = { json: 'JSON', zip: 'ZIP from the portal', excel: 'Excel (offline tool)', pdf: 'PDF — totals', typed: 'typed totals' };
+const LIBS = { jszip: ['JSZip', 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'],
+  pdfjs: ['pdfjsLib', 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'] };
+function lib(k){   // loaded only when needed
+  const [g, src] = LIBS[k];
+  if(window[g]) return Promise.resolve(window[g]);
+  return new Promise((res, rej) => {
+    const el = document.createElement('script'); el.src = src;
+    el.onload = () => { const L = window[g]; if(!L) return rej(new Error('could not load ' + k));
+      if(k === 'pdfjs'){ L.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; L.__vtCdn = true; } res(L); };
+    el.onerror = () => rej(new Error('could not load the ' + (k === 'pdfjs' ? 'PDF' : 'ZIP') + ' reader — check your internet connection'));
+    document.head.appendChild(el);
+  });
+}
+function periodList(){
+  const months = VTG9.fyMonths(G9.year);
+  return G9.ret.settings.quarterly ? VTG9.quarters(months).map(x => ({ v: x[x.length - 1], ms: x })) : months.map(m => ({ v: m, ms: [m] }));
+}
+function periodOptions(sel){ return periodList().map(p => `<option value="${p.v}" ${p.v === sel ? 'selected' : ''}>${esc(VTG9.periodLabel(p.ms))}</option>`).join(''); }
+const fpOf = m => m.slice(5, 7) + m.slice(0, 4);
+function g1Missing(){
+  const have = new Set(); G9.uploads.filter(u => u.type === 'gstr1').forEach(u => (u.months || []).forEach(m => have.add(m)));
+  return periodList().filter(p => !p.ms.every(m => have.has(m))).map(p => VTG9.periodLabel(p.ms));
+}
+async function saveGstr1(j, file, source){
+  const q = !!G9.ret.settings.quarterly, months = VTG9.fyMonths(G9.year);
+  const fp = j.fp || j.ret_period || j.rtnprd;
+  if(!fp) throw new Error('no return period in the file — pick the ' + (q ? 'quarter' : 'month') + ' and try again');
+  if(j.gstin && String(j.gstin).toUpperCase() !== G9.gstin) throw new Error(`it is for GSTIN ${j.gstin}, not ${G9.gstin}`);
+  const ms = VTG9.monthsOfFp(fp, q).filter(m => months.includes(m));
+  if(!ms.length) throw new Error(`it is for ${fp.slice(0, 2)}/${fp.slice(2)}, outside ${G9.year.label} — choose that year in step 1 first`);
+  const id = `${G9.gstin}_${G9.fy}_gstr1_${ms[ms.length - 1]}`;
+  const doc = { gstin: G9.gstin, fy: G9.fy, type: 'gstr1', source, months: ms, period: ms[ms.length - 1], file, json: Object.assign({}, j, { fp }), uploadedAt: firebase.firestore.FieldValue.serverTimestamp() };
+  await col('gstr9Uploads').doc(id).set(doc);
+  G9.uploads = G9.uploads.filter(u => u.id !== id).concat([Object.assign({ id }, doc)]);
+  return ms;
+}
 async function uploadGstr1(input){
   const files = Array.from(input.files || []); if(!files.length) return;
-  const q = !!G9.ret.settings.quarterly, months = VTG9.fyMonths(G9.year); let ok = 0;
+  const period = ($('g9G1Period') || {}).value, notes = []; let ok = 0, pdfDone = false;
   for(const f of files){
+    const ext = (f.name.match(/\.([a-z0-9]+)$/i) || [])[1] || ''; 
     try{
-      let j = JSON.parse(await readFile(f));
-      if(j && j.data && (j.data.b2b || j.data.b2cs || j.data.hsn)) j = j.data;
-      const fp = j.fp || j.ret_period || j.rtnprd;
-      if(!fp){ msg(`${f.name}: not a GSTR-1 JSON (no return period "fp").`, false); continue; }
-      if(j.gstin && String(j.gstin).toUpperCase() !== G9.gstin){ msg(`${f.name} is for GSTIN ${j.gstin}, not ${G9.gstin}.`, false); continue; }
-      const ms = VTG9.monthsOfFp(fp, q).filter(m => months.includes(m));
-      if(!ms.length){ msg(`${f.name} is for ${fp}, outside ${G9.year.label}.`, false); continue; }
-      const id = `${G9.gstin}_${G9.fy}_gstr1_${ms[ms.length - 1]}`;
-      const doc = { gstin: G9.gstin, fy: G9.fy, type: 'gstr1', months: ms, period: ms[ms.length - 1], file: f.name, json: j, uploadedAt: firebase.firestore.FieldValue.serverTimestamp() };
-      await col('gstr9Uploads').doc(id).set(doc);
-      G9.uploads = G9.uploads.filter(u => u.id !== id).concat([Object.assign({ id }, doc)]); ok++;
-    }catch(e){ msg(`${f.name}: ${e.message || e}`, false); }
+      if(/^pdf$/i.test(ext)){
+        if(pdfDone){ notes.push(`${f.name}: PDFs are read one at a time so you can check each — pick it again after saving this one.`); continue; }
+        pdfDone = true;
+        const lines = await VTG1Import.pdfLines(await lib('pdfjs'), await readFile(f, true), window.pdfjsLib.__vtCdn ? { standardFontDataUrl: 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/standard_fonts/' } : {});
+        const r = VTG1Import.totalsFromPdfLines(lines);
+        if(r.gstin && r.gstin !== G9.gstin){ notes.push(`${f.name} is for GSTIN ${r.gstin}, not ${G9.gstin}.`); continue; }
+        let per = period;
+        if(r.fp){ const ms = VTG9.monthsOfFp(r.fp, !!G9.ret.settings.quarterly); const p = periodList().find(x => x.v === ms[ms.length - 1]); if(p) per = p.v; else { notes.push(`${f.name} is for ${r.fp.slice(0, 2)}/${r.fp.slice(2)}, outside ${G9.year.label} — choose that year in step 1 first.`); continue; } }
+        G9.tot = { period: per, src: 'pdf', file: f.name, t: r.totals, hsn: [], warnings: r.warnings, used: r.used, check: r.check, periodFound: !!r.fp };
+        continue;
+      }
+      let j, source;
+      if(/^zip$/i.test(ext)){ const z = await VTG1Import.fromZip(await lib('jszip'), await readFile(f, true)); j = z.json; source = 'zip'; }
+      else if(/^xlsx?$/i.test(ext)){
+        const wb = XLSX.read(new Uint8Array(await readFile(f, true)), { type: 'array' });
+        j = VTG1Import.fromWorkbook(XLSX, wb, { gstin: G9.gstin, stateCode: G9.gstin.slice(0, 2), fp: fpOf(period) }); source = 'excel';
+      } else { j = VTG1Import.fromJsonText(await readFile(f)); source = 'json'; }
+      await saveGstr1(j, f.name, source); ok++;
+    }catch(e){ notes.push(`${f.name}: ${e.message || e}`); }
   }
   input.value = '';
-  recompute(); renderStep(); if(ok) msg(`Saved ${ok} GSTR-1 file(s).`, true);
+  recompute(); renderStep();
+  if(G9.tot && pdfDone) setTimeout(() => { const el = $('g9TotForm'); if(el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+  if(notes.length) msg((ok ? `Saved ${ok} GSTR-1 file(s). ` : '') + notes.join(' '), false);
+  else if(ok) msg(`Saved ${ok} GSTR-1 file(s).`, true);
+  else if(pdfDone) msg('Read the PDF — check the figures below, then Save.', true);
+}
+const TOT_ROWS = [['b2b', 'B2B — registered buyers (4A, 4C)'], ['b2bRcm', 'B2B — reverse charge (4B)', 1], ['b2c', 'B2C — large and others (5, 7)'],
+  ['sezWp', 'SEZ with payment of tax (6B)'], ['sezWop', 'SEZ without payment (6B)', 1], ['deemed', 'Deemed exports (6C)'], ['expWp', 'Exports with payment of tax (6A)'],
+  ['expWop', 'Exports without payment (6A)', 1], ['nil', 'Nil rated (8)', 1], ['exempt', 'Exempted (8)', 1], ['nongst', 'Non-GST (8)', 1],
+  ['cnTax', 'Credit notes (9B) — as a positive figure'], ['dnTax', 'Debit notes (9B)']];
+const TOT_COLS = [['T', 'Taxable value'], ['I', 'IGST'], ['C', 'CGST'], ['S', 'SGST/UT'], ['Ce', 'Cess']];
+function openTotals(){
+  const per = ($('g9G1Period') || {}).value || periodList()[0].v;
+  const have = G9.uploads.find(u => u.type === 'gstr1' && u.period === per);
+  if(have && (have.source === 'typed' || have.source === 'pdf')) return editTotals(have.id);
+  G9.tot = { period: per, src: 'typed', t: {}, hsn: [] }; renderStep(); setTimeout(() => { const el = $('g9TotForm'); if(el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+}
+function editTotals(id){
+  const u = G9.uploads.find(x => x.id === id); if(!u) return;
+  const t = VTG1Import.totalsOf(u.json);
+  G9.tot = { period: u.period, src: u.source, file: u.file, t, hsn: t.hsn, editing: id }; renderStep();
+}
+function totalsForm(){
+  const T = G9.tot, f = (k, c) => { const v = ((T.t || {})[k] || {})[c]; return v ? esc(v) : ''; };
+  return `<div class="g9-totform">
+    <h3 style="margin:0 0 4px;font-size:15px">${T.src === 'pdf' ? 'Figures read from ' + esc(T.file) : 'Totals from the filed GSTR-1'} — ${esc(VTG9.periodLabel((periodList().find(p => p.v === T.period) || { ms: [T.period] }).ms))}</h3>
+    ${T.src === 'pdf' ? `<div class="g9-note">${T.periodFound ? '' : '<b>The return period was not found in the PDF</b> — check the ' + (G9.ret.settings.quarterly ? 'quarter' : 'month') + ' below. '}Check every figure against the PDF before saving: the PDF is made to be read by people, so a figure may be missed or land in the wrong row.
+      ${T.check ? (T.check.ok ? ` ✔ The tax read here (${inr(T.check.ours)}) matches the PDF's <i>Total Liability</i> line.` : '') : ' The PDF had no <i>Total Liability</i> line to check against.'}</div>` : ''}
+    ${(T.warnings || []).map(w => `<div class="g9-note red">${esc(w)}</div>`).join('')}
+    <div class="g9-row"><div class="field"><label for="g9TotPeriod">${G9.ret.settings.quarterly ? 'Quarter' : 'Month'}</label><select id="g9TotPeriod" onchange="G9.tot.period=this.value">${periodOptions(T.period)}</select></div></div>
+    <div class="g9-scroll"><table class="g9-tbl"><thead><tr><th class="lbl">Table of GSTR-1</th>${TOT_COLS.map(c => `<th>${c[1]} ₹</th>`).join('')}</tr></thead><tbody>
+      ${TOT_ROWS.map(([k, label, vOnly]) => `<tr><td class="lbl">${esc(label)}</td>${TOT_COLS.map(([c, cl]) => vOnly && c !== 'T' ? '<td class="sub">—</td>'
+        : `<td><input inputmode="decimal" data-k="${k}" data-c="${c}" aria-label="${esc(label)} ${cl}" value="${f(k, c)}" onchange="setTot('${k}','${c}',this.value)"></td>`).join('')}</tr>`).join('')}
+    </tbody></table></div>
+    <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">HSN summary (Table 12) — optional, used for GSTR-9 Table 17 (${(T.hsn || []).length} row(s))</summary>
+      <div class="g9-scroll"><table class="g9-tbl"><thead><tr><th>HSN</th><th>UQC</th><th>Qty</th><th>Rate %</th>${TOT_COLS.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>
+        ${(T.hsn || []).map((h, i) => `<tr>${['hsn', 'uqc', 'qty', 'rt', 'T', 'I', 'C', 'S', 'Ce'].map(k => `<td><input ${k === 'hsn' || k === 'uqc' ? '' : 'inputmode="decimal"'} aria-label="HSN row ${i + 1} ${k}" value="${h[k] != null && h[k] !== 0 ? esc(h[k]) : ''}" onchange="setTotHsn(${i},'${k}',this.value)"></td>`).join('')}<td><button class="btn small danger" style="padding:2px 8px" onclick="G9.tot.hsn.splice(${i},1);renderStep()">✕</button></td></tr>`).join('')}
+      </tbody></table></div>
+      <button class="btn small" style="margin-top:6px" onclick="(G9.tot.hsn=G9.tot.hsn||[]).push({uqc:'NOS'});renderStep()">+ Add HSN row</button></details>
+    ${(T.used || []).length ? `<details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px">Lines read from the PDF</summary><ul style="font-size:12px;margin:6px 0 0;padding-left:18px">${T.used.map(u => `<li><b>${esc(u.bucket)}</b> ← ${u.lines.map(esc).join(' | ')}</li>`).join('')}</ul></details>` : ''}
+    <div class="g9-row" style="margin-top:10px"><button class="btn primary" id="g9TotSave" onclick="saveTotals()">Save GSTR-1 totals</button><button class="btn" onclick="G9.tot=null;renderStep()">Cancel</button></div>
+  </div>`;
+}
+function setTot(k, c, v){ const t = G9.tot.t = G9.tot.t || {}; t[k] = Object.assign({ T: 0, I: 0, C: 0, S: 0, Ce: 0 }, t[k] || {}); t[k][c] = numIn(v); }
+function setTotHsn(i, k, v){ const h = G9.tot.hsn[i]; h[k] = (k === 'hsn' || k === 'uqc') ? String(v).trim().toUpperCase() : numIn(v); }
+async function saveTotals(){
+  const T = G9.tot; if(!T) return;
+  const per = ($('g9TotPeriod') || {}).value || T.period;
+  const tt = Object.assign({}, T.t, { hsn: T.hsn || [] });
+  const empty = !VTG1Import.TOTAL_KEYS.some(k => tt[k] && ['T', 'I', 'C', 'S', 'Ce'].some(c => numIn(tt[k][c])));
+  if(empty && !confirm('All the totals are zero. Save it as a nil GSTR-1 for this period?')) return;
+  try{
+    const j = VTG1Import.fromTotals(tt, { gstin: G9.gstin, fp: fpOf(per) });
+    if(T.editing && T.editing !== `${G9.gstin}_${G9.fy}_gstr1_${per}`){ await col('gstr9Uploads').doc(T.editing).delete(); G9.uploads = G9.uploads.filter(u => u.id !== T.editing); }
+    await saveGstr1(j, T.file || 'typed totals', T.src === 'pdf' ? 'pdf' : 'typed');
+    G9.tot = null; recompute(); renderStep(); msg('Saved the GSTR-1 totals for ' + VTG9.periodLabel((periodList().find(p => p.v === per) || { ms: [per] }).ms) + '.', true);
+  }catch(e){ msg('Could not save: ' + (e.message || e), false); }
 }
 async function upload2b(input){
   const files = Array.from(input.files || []); if(!files.length) return;

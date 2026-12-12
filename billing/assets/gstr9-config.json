@@ -15,7 +15,159 @@
       "tcsRatePct": 0.5,
       "tolerance": 10,
       "minorPct": 1,
+      "format": "v2024",
+      "timeBarredAfter": "2029-12-31",
+      "gstr9cNote": "self-certified",
+      "tcsRates": [{"from": "2024-07-10", "pct": 0.5}]
+    },
+    "2024-25": {
+      "label": "FY 2024-25 (1 Apr 2024 - 31 Mar 2025)",
+      "start": "2024-04-01",
+      "end": "2025-03-31",
+      "dueDate": "2025-12-31",
+      "timeBarredAfter": "2028-12-31",
+      "itcCutoff": "2025-11-30",
+      "gstr1AmendCutoff": "2025-11-30",
+      "optionalUpTo": 20000000,
+      "optionalNote": "Notification 15/2025-CT",
+      "gstr9cAbove": 50000000,
+      "gstr9cNote": "self-certified",
+      "tcsRatePct": 0.5,
+      "tcsRates": [{"from": "2018-10-01", "pct": 1}, {"from": "2024-07-10", "pct": 0.5}],
+      "tolerance": 10,
+      "minorPct": 1,
       "format": "v2024"
+    },
+    "2023-24": {
+      "label": "FY 2023-24 (1 Apr 2023 - 31 Mar 2024)",
+      "start": "2023-04-01",
+      "end": "2024-03-31",
+      "dueDate": "2024-12-31",
+      "timeBarredAfter": "2027-12-31",
+      "itcCutoff": "2024-11-30",
+      "gstr1AmendCutoff": "2024-11-30",
+      "optionalUpTo": 20000000,
+      "optionalNote": "Notification 14/2024-CT",
+      "gstr9cAbove": 50000000,
+      "gstr9cNote": "self-certified",
+      "tcsRatePct": 1,
+      "tcsRates": [{"from": "2018-10-01", "pct": 1}],
+      "tolerance": 10,
+      "minorPct": 1,
+      "format": "v2017"
+    },
+    "2022-23": {
+      "label": "FY 2022-23 (1 Apr 2022 - 31 Mar 2023)",
+      "start": "2022-04-01",
+      "end": "2023-03-31",
+      "dueDate": "2023-12-31",
+      "timeBarredAfter": "2026-12-31",
+      "itcCutoff": "2023-11-30",
+      "gstr1AmendCutoff": "2023-11-30",
+      "optionalUpTo": 20000000,
+      "optionalNote": "Notification 32/2023-CT",
+      "gstr9cAbove": 50000000,
+      "gstr9cNote": "self-certified",
+      "tcsRatePct": 1,
+      "tcsRates": [{"from": "2018-10-01", "pct": 1}],
+      "tolerance": 10,
+      "minorPct": 1,
+      "format": "v2017"
+    },
+    "2021-22": {
+      "label": "FY 2021-22 (1 Apr 2021 - 31 Mar 2022)",
+      "start": "2021-04-01",
+      "end": "2022-03-31",
+      "dueDate": "2022-12-31",
+      "timeBarredAfter": "2025-12-31",
+      "itcCutoff": "2022-11-30",
+      "gstr1AmendCutoff": "2022-11-30",
+      "optionalUpTo": 20000000,
+      "optionalNote": "Notification 10/2022-CT",
+      "gstr9cAbove": 50000000,
+      "gstr9cNote": "self-certified",
+      "tcsRatePct": 1,
+      "tcsRates": [{"from": "2018-10-01", "pct": 1}],
+      "tolerance": 10,
+      "minorPct": 1,
+      "format": "v2017"
+    },
+    "2020-21": {
+      "label": "FY 2020-21 (1 Apr 2020 - 31 Mar 2021)",
+      "start": "2020-04-01",
+      "end": "2021-03-31",
+      "dueDate": "2022-02-28",
+      "timeBarredAfter": "2025-02-28",
+      "itcCutoff": "2021-10-20",
+      "gstr1AmendCutoff": "2021-10-11",
+      "optionalUpTo": 20000000,
+      "optionalNote": "Notification 30/2021-CT",
+      "gstr9cAbove": 50000000,
+      "gstr9cNote": "self-certified",
+      "tcsRatePct": 1,
+      "tcsRates": [{"from": "2018-10-01", "pct": 1}],
+      "tolerance": 10,
+      "minorPct": 1,
+      "format": "v2017",
+      "itcNote": "Section 16(5): ITC of FY 2017-18 to 2020-21 claimed in a return filed up to 30 Nov 2021 is treated as valid."
+    },
+    "2019-20": {
+      "label": "FY 2019-20 (1 Apr 2019 - 31 Mar 2020)",
+      "start": "2019-04-01",
+      "end": "2020-03-31",
+      "dueDate": "2021-03-31",
+      "timeBarredAfter": "2024-03-31",
+      "itcCutoff": "2020-10-20",
+      "gstr1AmendCutoff": "2020-10-11",
+      "optionalUpTo": 20000000,
+      "optionalNote": "Notification 77/2020-CT",
+      "gstr9cAbove": 50000000,
+      "gstr9cNote": "audited and certified by a Chartered Accountant",
+      "tcsRatePct": 1,
+      "tcsRates": [{"from": "2018-10-01", "pct": 1}],
+      "tolerance": 10,
+      "minorPct": 1,
+      "format": "v2017",
+      "itcNote": "Section 16(5): ITC of FY 2017-18 to 2020-21 claimed in a return filed up to 30 Nov 2021 is treated as valid."
+    },
+    "2018-19": {
+      "label": "FY 2018-19 (1 Apr 2018 - 31 Mar 2019)",
+      "start": "2018-04-01",
+      "end": "2019-03-31",
+      "dueDate": "2020-12-31",
+      "timeBarredAfter": "2023-12-31",
+      "itcCutoff": "2019-10-20",
+      "gstr1AmendCutoff": "2019-10-11",
+      "optionalUpTo": 20000000,
+      "optionalNote": "Notification 47/2019-CT",
+      "gstr9cAbove": 50000000,
+      "gstr9cNote": "audited and certified by a Chartered Accountant",
+      "tcsRatePct": 1,
+      "tcsRates": [{"from": "2018-10-01", "pct": 1}],
+      "tolerance": 10,
+      "minorPct": 1,
+      "format": "v2017",
+      "itcNote": "Section 16(5): ITC of FY 2017-18 to 2020-21 claimed in a return filed up to 30 Nov 2021 is treated as valid."
+    },
+    "2017-18": {
+      "label": "FY 2017-18 (1 Jul 2017 - 31 Mar 2018)",
+      "start": "2017-07-01",
+      "end": "2018-03-31",
+      "dueDate": "2020-02-07",
+      "timeBarredAfter": "2023-02-07",
+      "itcCutoff": "2019-04-20",
+      "gstr1AmendCutoff": "2019-04-11",
+      "optionalUpTo": 20000000,
+      "optionalNote": "Notification 47/2019-CT",
+      "gstr9cAbove": 20000000,
+      "gstr9cNote": "audited and certified by a Chartered Accountant",
+      "tcsRatePct": 0,
+      "tcsRates": [],
+      "tolerance": 10,
+      "minorPct": 1,
+      "format": "v2017",
+      "dueNote": "5 or 7 Feb 2020 depending on the state (Notification 06/2020-CT)",
+      "itcNote": "Section 16(5): ITC of FY 2017-18 to 2020-21 claimed in a return filed up to 30 Nov 2021 is treated as valid."
     }
   },
   "formats": {
@@ -23,187 +175,425 @@
       "_about": "GSTR-9 as revised by Notification 13/2025-CT (from FY 2024-25; unchanged for FY 2025-26). Row 'src': auto = worked out from your data, manual = you type it, sum/calc = formula. 'cols': T taxable value, I IGST, C CGST, S SGST, Ce cess.",
       "parts": [
         {
-          "part": "II", "title": "Details of outward and inward supplies made during the financial year",
+          "part": "II",
+          "title": "Details of outward and inward supplies made during the financial year",
           "tables": [
             {
-              "no": "4", "title": "Details of advances, inward and outward supplies on which tax is payable", "cols": ["T", "I", "C", "S", "Ce"],
+              "no": "4",
+              "title": "Details of advances, inward and outward supplies on which tax is payable",
+              "cols": ["T", "I", "C", "S", "Ce"],
               "rows": [
-                { "code": "4A", "label": "Supplies made to un-registered persons (B2C)", "src": "auto", "help": "Your sales to buyers without a GSTIN - including Amazon, Flipkart and Meesho orders to ordinary customers, after returns (net). From GSTR-1 Tables 5 and 7." },
-                { "code": "4B", "label": "Supplies made to registered persons (B2B)", "src": "auto", "help": "Tax invoices to buyers with a GSTIN (not reverse charge, not SEZ). From GSTR-1 Table 4." },
-                { "code": "4C", "label": "Zero rated supply (Export) on payment of tax (except supplies to SEZs)", "src": "auto", "help": "Exports where you paid IGST (to claim a refund). From GSTR-1 Table 6A, type WPAY." },
-                { "code": "4D", "label": "Supply to SEZs on payment of tax", "src": "auto", "help": "Sales to SEZ units/developers with IGST paid (GSTR-1 invoice type SEZ with payment)." },
-                { "code": "4E", "label": "Deemed Exports", "src": "auto", "help": "Supplies notified as deemed exports (GSTR-1 invoice type DE)." },
-                { "code": "4F", "label": "Advances on which tax has been paid but invoice has not been issued (not covered under (B) to (E) above)", "src": "manual", "help": "Advance received for services where tax was paid but the invoice was not issued by 31 March. Most goods sellers leave this 0." },
-                { "code": "4G", "label": "Inward supplies on which tax is to be paid on reverse charge basis", "src": "auto", "help": "Purchases where YOU pay GST under reverse charge (e.g. GTA freight, legal fees). Taken from GSTR-3B 3.1(d) if you entered it, else from purchases marked reverse charge." },
-                { "code": "4G1", "label": "Supplies on which e-commerce operator is required to pay tax as per section 9(5)", "src": "manual", "help": "Only for e-commerce operators paying tax under section 9(5) (e.g. food delivery, cabs). Sellers on Amazon/Flipkart/Meesho leave this 0." },
-                { "code": "4H", "label": "Sub-total (A to G1 above)", "src": "sum", "of": ["4A", "4B", "4C", "4D", "4E", "4F", "4G", "4G1"] },
-                { "code": "4I", "label": "Credit Notes issued in respect of transactions specified in (B) to (E) above (-)", "src": "auto", "help": "Credit notes on B2B/export/SEZ/deemed-export supplies (GSTR-1 Table 9B), plus any you add. Marketplace B2C returns are already netted in 4A, so they are NOT here." },
-                { "code": "4J", "label": "Debit Notes issued in respect of transactions specified in (B) to (E) above (+)", "src": "auto", "help": "Debit notes on B2B/export/SEZ/deemed-export supplies (GSTR-1 Table 9B)." },
-                { "code": "4K", "label": "Supplies / tax declared through Amendments (+)", "src": "manual", "help": "Net increase from amendments made during the year in GSTR-1 (Tables 9A/9C/10). Type it from your GSTR-1 amendment tables." },
-                { "code": "4L", "label": "Supplies / tax reduced through Amendments (-)", "src": "manual", "help": "Net decrease from amendments made during the year in GSTR-1." },
-                { "code": "4M", "label": "Sub-total (I to L above)", "src": "calc", "formula": "-4I+4J+4K-4L" },
-                { "code": "4N", "label": "Supplies and advances on which tax is to be paid (H + M) above", "src": "calc", "formula": "4H+4M" }
+                {"code": "4A", "label": "Supplies made to un-registered persons (B2C)", "src": "auto", "help": "Your sales to buyers without a GSTIN - including Amazon, Flipkart and Meesho orders to ordinary customers, after returns (net). From GSTR-1 Tables 5 and 7."},
+                {"code": "4B", "label": "Supplies made to registered persons (B2B)", "src": "auto", "help": "Tax invoices to buyers with a GSTIN (not reverse charge, not SEZ). From GSTR-1 Table 4."},
+                {"code": "4C", "label": "Zero rated supply (Export) on payment of tax (except supplies to SEZs)", "src": "auto", "help": "Exports where you paid IGST (to claim a refund). From GSTR-1 Table 6A, type WPAY."},
+                {"code": "4D", "label": "Supply to SEZs on payment of tax", "src": "auto", "help": "Sales to SEZ units/developers with IGST paid (GSTR-1 invoice type SEZ with payment)."},
+                {"code": "4E", "label": "Deemed Exports", "src": "auto", "help": "Supplies notified as deemed exports (GSTR-1 invoice type DE)."},
+                {"code": "4F", "label": "Advances on which tax has been paid but invoice has not been issued (not covered under (B) to (E) above)", "src": "manual", "help": "Advance received for services where tax was paid but the invoice was not issued by 31 March. Most goods sellers leave this 0."},
+                {"code": "4G", "label": "Inward supplies on which tax is to be paid on reverse charge basis", "src": "auto", "help": "Purchases where YOU pay GST under reverse charge (e.g. GTA freight, legal fees). Taken from GSTR-3B 3.1(d) if you entered it, else from purchases marked reverse charge."},
+                {"code": "4G1", "label": "Supplies on which e-commerce operator is required to pay tax as per section 9(5)", "src": "manual", "help": "Only for e-commerce operators paying tax under section 9(5) (e.g. food delivery, cabs). Sellers on Amazon/Flipkart/Meesho leave this 0."},
+                {"code": "4H", "label": "Sub-total (A to G1 above)", "src": "sum", "of": ["4A", "4B", "4C", "4D", "4E", "4F", "4G", "4G1"]},
+                {"code": "4I", "label": "Credit Notes issued in respect of transactions specified in (B) to (E) above (-)", "src": "auto", "help": "Credit notes on B2B/export/SEZ/deemed-export supplies (GSTR-1 Table 9B), plus any you add. Marketplace B2C returns are already netted in 4A, so they are NOT here."},
+                {"code": "4J", "label": "Debit Notes issued in respect of transactions specified in (B) to (E) above (+)", "src": "auto", "help": "Debit notes on B2B/export/SEZ/deemed-export supplies (GSTR-1 Table 9B)."},
+                {"code": "4K", "label": "Supplies / tax declared through Amendments (+)", "src": "manual", "help": "Net increase from amendments made during the year in GSTR-1 (Tables 9A/9C/10). Type it from your GSTR-1 amendment tables."},
+                {"code": "4L", "label": "Supplies / tax reduced through Amendments (-)", "src": "manual", "help": "Net decrease from amendments made during the year in GSTR-1."},
+                {"code": "4M", "label": "Sub-total (I to L above)", "src": "calc", "formula": "-4I+4J+4K-4L"},
+                {"code": "4N", "label": "Supplies and advances on which tax is to be paid (H + M) above", "src": "calc", "formula": "4H+4M"}
               ]
             },
             {
-              "no": "5", "title": "Details of Outward supplies made during the financial year on which tax is not payable", "cols": ["T"],
+              "no": "5",
+              "title": "Details of Outward supplies made during the financial year on which tax is not payable",
+              "cols": ["T"],
               "rows": [
-                { "code": "5A", "label": "Zero rated supply (Export) without payment of tax", "src": "auto", "help": "Exports under LUT/bond without IGST (GSTR-1 Table 6A, type WOPAY)." },
-                { "code": "5B", "label": "Supply to SEZs without payment of tax", "src": "auto", "help": "Sales to SEZ under LUT (GSTR-1 invoice type SEZ without payment)." },
-                { "code": "5C", "label": "Supplies on which tax is to be paid by the recipient on reverse charge basis", "src": "auto", "help": "Your sales where the BUYER pays GST under reverse charge (GSTR-1 B2B invoices marked reverse charge)." },
-                { "code": "5C1", "label": "Supplies on which tax is to be paid by e-commerce operators as per section 9(5)", "src": "manual", "help": "Your sales of section 9(5) services through an operator who pays the tax (e.g. restaurant service via food apps). Goods sellers leave this 0." },
-                { "code": "5D", "label": "Exempted", "src": "auto", "help": "Exempt supplies (GSTR-1 Table 8, exempted column)." },
-                { "code": "5E", "label": "Nil Rated", "src": "auto", "help": "0% GST items you sold (GSTR-1 Table 8, nil rated column)." },
-                { "code": "5F", "label": "Non-GST supply (includes 'no supply')", "src": "auto", "help": "Non-GST supplies (GSTR-1 Table 8, non-GST column)." },
-                { "code": "5G", "label": "Sub-total (A to F above)", "src": "sum", "of": ["5A", "5B", "5C", "5C1", "5D", "5E", "5F"] },
-                { "code": "5H", "label": "Credit Notes issued in respect of transactions specified in A to F above (-)", "src": "auto", "help": "Credit notes on the supplies in 5A to 5F." },
-                { "code": "5I", "label": "Debit Notes issued in respect of transactions specified in A to F above (+)", "src": "auto", "help": "Debit notes on the supplies in 5A to 5F." },
-                { "code": "5J", "label": "Supplies declared through Amendments (+)", "src": "manual", "help": "Net increase from GSTR-1 amendments for these supplies." },
-                { "code": "5K", "label": "Supplies reduced through Amendments (-)", "src": "manual", "help": "Net decrease from GSTR-1 amendments for these supplies." },
-                { "code": "5L", "label": "Sub-Total (H to K above)", "src": "calc", "formula": "-5H+5I+5J-5K" },
-                { "code": "5M", "label": "Turnover on which tax is not to be paid (G + L above)", "src": "calc", "formula": "5G+5L" },
-                { "code": "5N", "label": "Total Turnover (including advances) (4N + 5M - 4G - 4G1 above)", "src": "calc", "formula": "4N+5M-4G-4G1", "colsFrom": "T" }
+                {"code": "5A", "label": "Zero rated supply (Export) without payment of tax", "src": "auto", "help": "Exports under LUT/bond without IGST (GSTR-1 Table 6A, type WOPAY)."},
+                {"code": "5B", "label": "Supply to SEZs without payment of tax", "src": "auto", "help": "Sales to SEZ under LUT (GSTR-1 invoice type SEZ without payment)."},
+                {"code": "5C", "label": "Supplies on which tax is to be paid by the recipient on reverse charge basis", "src": "auto", "help": "Your sales where the BUYER pays GST under reverse charge (GSTR-1 B2B invoices marked reverse charge)."},
+                {"code": "5C1", "label": "Supplies on which tax is to be paid by e-commerce operators as per section 9(5)", "src": "manual", "help": "Your sales of section 9(5) services through an operator who pays the tax (e.g. restaurant service via food apps). Goods sellers leave this 0."},
+                {"code": "5D", "label": "Exempted", "src": "auto", "help": "Exempt supplies (GSTR-1 Table 8, exempted column)."},
+                {"code": "5E", "label": "Nil Rated", "src": "auto", "help": "0% GST items you sold (GSTR-1 Table 8, nil rated column)."},
+                {"code": "5F", "label": "Non-GST supply (includes 'no supply')", "src": "auto", "help": "Non-GST supplies (GSTR-1 Table 8, non-GST column)."},
+                {"code": "5G", "label": "Sub-total (A to F above)", "src": "sum", "of": ["5A", "5B", "5C", "5C1", "5D", "5E", "5F"]},
+                {"code": "5H", "label": "Credit Notes issued in respect of transactions specified in A to F above (-)", "src": "auto", "help": "Credit notes on the supplies in 5A to 5F."},
+                {"code": "5I", "label": "Debit Notes issued in respect of transactions specified in A to F above (+)", "src": "auto", "help": "Debit notes on the supplies in 5A to 5F."},
+                {"code": "5J", "label": "Supplies declared through Amendments (+)", "src": "manual", "help": "Net increase from GSTR-1 amendments for these supplies."},
+                {"code": "5K", "label": "Supplies reduced through Amendments (-)", "src": "manual", "help": "Net decrease from GSTR-1 amendments for these supplies."},
+                {"code": "5L", "label": "Sub-Total (H to K above)", "src": "calc", "formula": "-5H+5I+5J-5K"},
+                {"code": "5M", "label": "Turnover on which tax is not to be paid (G + L above)", "src": "calc", "formula": "5G+5L"},
+                {"code": "5N", "label": "Total Turnover (including advances) (4N + 5M - 4G - 4G1 above)", "src": "calc", "formula": "4N+5M-4G-4G1", "colsFrom": "T"}
               ]
             }
           ]
         },
         {
-          "part": "III", "title": "Details of ITC for the financial year",
+          "part": "III",
+          "title": "Details of ITC for the financial year",
           "tables": [
             {
-              "no": "6", "title": "Details of ITC availed during the financial year", "cols": ["I", "C", "S", "Ce"],
+              "no": "6",
+              "title": "Details of ITC availed during the financial year",
+              "cols": ["I", "C", "S", "Ce"],
               "rows": [
-                { "code": "6A", "label": "Total amount of input tax credit availed through FORM GSTR-3B (sum total of Table 4A of FORM GSTR-3B)", "src": "auto", "help": "All ITC you claimed in the 12 GSTR-3B returns (Table 4A). Comes from the GSTR-3B grid (step 3)." },
-                { "code": "6A1", "label": "Input tax credit of preceding financial year availed in current financial year (excluding ITC reclaimed under rule 37/37A)", "src": "manual", "help": "ITC of FY 2024-25 invoices that you claimed in FY 2025-26 GSTR-3Bs (April-November 2025). It must be taken out of this year's credit." },
-                { "code": "6A2", "label": "Net input tax credit availed for the financial year (A - A1)", "src": "calc", "formula": "6A-6A1" },
-                { "code": "6B_IN", "label": "6B Inward supplies (other than imports and inward supplies liable to reverse charge but includes services received from SEZs) - Inputs", "src": "auto", "help": "ITC on purchases of goods for resale/manufacture from GST-registered suppliers. Worked out as: all eligible purchase ITC in your books minus what you put under Capital goods and Input services below." },
-                { "code": "6B_CG", "label": "6B - Capital Goods", "src": "manual", "help": "ITC on machines, computers, furniture and other capital goods." },
-                { "code": "6B_IS", "label": "6B - Input Services", "src": "manual", "help": "ITC on services: rent, courier, advertising, accountant, marketplace fees (commission, shipping)." },
-                { "code": "6C_IN", "label": "6C Inward supplies received from unregistered persons liable to reverse charge (other than 6B above) on which tax is paid & ITC availed - Inputs", "src": "auto", "help": "RCM purchases from unregistered suppliers, where you paid the tax and took credit." },
-                { "code": "6D_IN", "label": "6D Inward supplies received from registered persons liable to reverse charge (other than 6B above) on which tax is paid and ITC availed - Inputs", "src": "auto", "help": "RCM purchases from registered suppliers (e.g. GTA), where you paid the tax and took credit." },
-                { "code": "6E_IN", "label": "6E Import of goods (including supplies from SEZs) - Inputs", "src": "manual", "help": "IGST credit on imported goods (Bill of Entry)." },
-                { "code": "6F", "label": "6F Import of services (excluding inward supplies from SEZs)", "src": "manual", "help": "IGST paid on imported services under reverse charge." },
-                { "code": "6G", "label": "6G Input Tax credit received from ISD", "src": "manual", "help": "Credit distributed by your head office (Input Service Distributor)." },
-                { "code": "6H", "label": "6H Amount of ITC reclaimed (other than B above) under the provisions of the Act", "src": "manual", "help": "ITC you reversed earlier and took back this year (e.g. after paying the supplier within 180 days)." },
-                { "code": "6I", "label": "Sub-total (B to H above)", "src": "sum", "of": ["6B_IN", "6B_CG", "6B_IS", "6C_IN", "6D_IN", "6E_IN", "6F", "6G", "6H"] },
-                { "code": "6J", "label": "Difference (I - A2 above)", "src": "calc", "formula": "6I-6A2", "help": "Should be zero. If not, your split in 6B-6H does not add up to the ITC claimed in GSTR-3B." },
-                { "code": "6K", "label": "Transition Credit through TRAN-I (including revisions if any)", "src": "manual", "help": "Only for old (2017) transition credit. Usually 0." },
-                { "code": "6L", "label": "Transition Credit through TRAN-II", "src": "manual", "help": "Usually 0." },
-                { "code": "6M", "label": "Any other ITC availed but not specified above (ITC-01, ITC-02, ITC-02A)", "src": "manual", "help": "Credit taken through Forms ITC-01, ITC-02 or ITC-02A (new registration, business transfer). Usually 0." },
-                { "code": "6N", "label": "Sub-total (K to M above)", "src": "sum", "of": ["6K", "6L", "6M"] },
-                { "code": "6O", "label": "Total ITC availed (I + N above)", "src": "calc", "formula": "6I+6N" }
+                {"code": "6A", "label": "Total amount of input tax credit availed through FORM GSTR-3B (sum total of Table 4A of FORM GSTR-3B)", "src": "auto", "help": "All ITC you claimed in the 12 GSTR-3B returns (Table 4A). Comes from the GSTR-3B grid (step 3)."},
+                {"code": "6A1", "label": "Input tax credit of preceding financial year availed in current financial year (excluding ITC reclaimed under rule 37/37A)", "src": "manual", "help": "ITC of FY 2024-25 invoices that you claimed in FY 2025-26 GSTR-3Bs (April-November 2025). It must be taken out of this year's credit."},
+                {"code": "6A2", "label": "Net input tax credit availed for the financial year (A - A1)", "src": "calc", "formula": "6A-6A1"},
+                {"code": "6B_IN", "label": "6B Inward supplies (other than imports and inward supplies liable to reverse charge but includes services received from SEZs) - Inputs", "src": "auto", "help": "ITC on purchases of goods for resale/manufacture from GST-registered suppliers. Worked out as: all eligible purchase ITC in your books minus what you put under Capital goods and Input services below."},
+                {"code": "6B_CG", "label": "6B - Capital Goods", "src": "manual", "help": "ITC on machines, computers, furniture and other capital goods."},
+                {"code": "6B_IS", "label": "6B - Input Services", "src": "manual", "help": "ITC on services: rent, courier, advertising, accountant, marketplace fees (commission, shipping)."},
+                {"code": "6C_IN", "label": "6C Inward supplies received from unregistered persons liable to reverse charge (other than 6B above) on which tax is paid & ITC availed - Inputs", "src": "auto", "help": "RCM purchases from unregistered suppliers, where you paid the tax and took credit."},
+                {"code": "6D_IN", "label": "6D Inward supplies received from registered persons liable to reverse charge (other than 6B above) on which tax is paid and ITC availed - Inputs", "src": "auto", "help": "RCM purchases from registered suppliers (e.g. GTA), where you paid the tax and took credit."},
+                {"code": "6E_IN", "label": "6E Import of goods (including supplies from SEZs) - Inputs", "src": "manual", "help": "IGST credit on imported goods (Bill of Entry)."},
+                {"code": "6F", "label": "6F Import of services (excluding inward supplies from SEZs)", "src": "manual", "help": "IGST paid on imported services under reverse charge."},
+                {"code": "6G", "label": "6G Input Tax credit received from ISD", "src": "manual", "help": "Credit distributed by your head office (Input Service Distributor)."},
+                {"code": "6H", "label": "6H Amount of ITC reclaimed (other than B above) under the provisions of the Act", "src": "manual", "help": "ITC you reversed earlier and took back this year (e.g. after paying the supplier within 180 days)."},
+                {"code": "6I", "label": "Sub-total (B to H above)", "src": "sum", "of": ["6B_IN", "6B_CG", "6B_IS", "6C_IN", "6D_IN", "6E_IN", "6F", "6G", "6H"]},
+                {"code": "6J", "label": "Difference (I - A2 above)", "src": "calc", "formula": "6I-6A2", "help": "Should be zero. If not, your split in 6B-6H does not add up to the ITC claimed in GSTR-3B."},
+                {"code": "6K", "label": "Transition Credit through TRAN-I (including revisions if any)", "src": "manual", "help": "Only for old (2017) transition credit. Usually 0."},
+                {"code": "6L", "label": "Transition Credit through TRAN-II", "src": "manual", "help": "Usually 0."},
+                {"code": "6M", "label": "Any other ITC availed but not specified above (ITC-01, ITC-02, ITC-02A)", "src": "manual", "help": "Credit taken through Forms ITC-01, ITC-02 or ITC-02A (new registration, business transfer). Usually 0."},
+                {"code": "6N", "label": "Sub-total (K to M above)", "src": "sum", "of": ["6K", "6L", "6M"]},
+                {"code": "6O", "label": "Total ITC availed (I + N above)", "src": "calc", "formula": "6I+6N"}
               ]
             },
             {
-              "no": "7", "title": "Details of ITC Reversed and Ineligible ITC for the financial year", "cols": ["I", "C", "S", "Ce"],
+              "no": "7",
+              "title": "Details of ITC Reversed and Ineligible ITC for the financial year",
+              "cols": ["I", "C", "S", "Ce"],
               "rows": [
-                { "code": "7A", "label": "As per Rule 37", "src": "manual", "help": "ITC reversed because you did not pay the supplier within 180 days." },
-                { "code": "7A1", "label": "As per Rule 37A", "src": "manual", "help": "ITC reversed because the supplier did not file GSTR-3B for that invoice by 30 September." },
-                { "code": "7A2", "label": "As per Rule 38", "src": "manual", "help": "Banking/financial companies only. Usually 0." },
-                { "code": "7B", "label": "As per Rule 39", "src": "manual", "help": "ISD credit reversed. Usually 0." },
-                { "code": "7C", "label": "As per Rule 42", "src": "manual", "help": "Common ITC reversed because part of the use was for exempt supplies or personal use." },
-                { "code": "7D", "label": "As per Rule 43", "src": "manual", "help": "Same as 7C, for capital goods." },
-                { "code": "7E", "label": "As per section 17(5)", "src": "manual", "help": "Blocked credit you had claimed and reversed: motor cars, food, personal use, gifts, etc." },
-                { "code": "7F", "label": "Reversal of TRAN-I credit", "src": "manual", "help": "Usually 0." },
-                { "code": "7G", "label": "Reversal of TRAN-II credit", "src": "manual", "help": "Usually 0." },
-                { "code": "7H", "label": "Other reversals (pl. specify)", "src": "manual", "help": "Any other reversal - e.g. ITC claimed on an invoice that never appeared in GSTR-2B (see the reconciliation, check R4)." },
-                { "code": "7I", "label": "Total ITC Reversed (Sum of A to H above)", "src": "sum", "of": ["7A", "7A1", "7A2", "7B", "7C", "7D", "7E", "7F", "7G", "7H"] },
-                { "code": "7J", "label": "Net ITC Available for Utilization (6O - 7I)", "src": "calc", "formula": "6O-7I" }
+                {"code": "7A", "label": "As per Rule 37", "src": "manual", "help": "ITC reversed because you did not pay the supplier within 180 days."},
+                {"code": "7A1", "label": "As per Rule 37A", "src": "manual", "help": "ITC reversed because the supplier did not file GSTR-3B for that invoice by 30 September."},
+                {"code": "7A2", "label": "As per Rule 38", "src": "manual", "help": "Banking/financial companies only. Usually 0."},
+                {"code": "7B", "label": "As per Rule 39", "src": "manual", "help": "ISD credit reversed. Usually 0."},
+                {"code": "7C", "label": "As per Rule 42", "src": "manual", "help": "Common ITC reversed because part of the use was for exempt supplies or personal use."},
+                {"code": "7D", "label": "As per Rule 43", "src": "manual", "help": "Same as 7C, for capital goods."},
+                {"code": "7E", "label": "As per section 17(5)", "src": "manual", "help": "Blocked credit you had claimed and reversed: motor cars, food, personal use, gifts, etc."},
+                {"code": "7F", "label": "Reversal of TRAN-I credit", "src": "manual", "help": "Usually 0."},
+                {"code": "7G", "label": "Reversal of TRAN-II credit", "src": "manual", "help": "Usually 0."},
+                {"code": "7H", "label": "Other reversals (pl. specify)", "src": "manual", "help": "Any other reversal - e.g. ITC claimed on an invoice that never appeared in GSTR-2B (see the reconciliation, check R4)."},
+                {"code": "7I", "label": "Total ITC Reversed (Sum of A to H above)", "src": "sum", "of": ["7A", "7A1", "7A2", "7B", "7C", "7D", "7E", "7F", "7G", "7H"]},
+                {"code": "7J", "label": "Net ITC Available for Utilization (6O - 7I)", "src": "calc", "formula": "6O-7I"}
               ]
             },
             {
-              "no": "8", "title": "Other ITC related information", "cols": ["I", "C", "S", "Ce"],
+              "no": "8",
+              "title": "Other ITC related information",
+              "cols": ["I", "C", "S", "Ce"],
               "rows": [
-                { "code": "8A", "label": "ITC as per GSTR-2B (Table 3 & 5 thereof)", "src": "auto", "help": "ITC that suppliers reported for you - totalled from the GSTR-2B files you upload (step 3), for invoices dated in this financial year." },
-                { "code": "8B", "label": "ITC as per sum total of 6(B) and 6(H) above", "src": "calc", "formula": "6B_IN+6B_CG+6B_IS+6H" },
-                { "code": "8C", "label": "ITC on inward supplies (other than imports and RCM) received during the financial year but availed in the next financial year up to specified period", "src": "manual", "help": "ITC of this year's invoices that you claimed in GSTR-3B between April and 30 November of the NEXT year." },
-                { "code": "8D", "label": "Difference [A-(B+C)]", "src": "calc", "formula": "8A-8B-8C", "help": "Positive = credit in GSTR-2B you did not take (it lapses). Negative = you took more than GSTR-2B shows (check R4)." },
-                { "code": "8E", "label": "ITC available but not availed", "src": "manual", "help": "Credit you could have taken but did not." },
-                { "code": "8F", "label": "ITC available but ineligible", "src": "manual", "help": "Credit shown in GSTR-2B but blocked for you (e.g. section 17(5) items)." },
-                { "code": "8G", "label": "IGST paid on import of goods (including supplies from SEZ)", "src": "manual", "help": "IGST paid at customs on Bills of Entry." },
-                { "code": "8H", "label": "IGST credit availed on import of goods (as per 6(E) above)", "src": "calc", "formula": "6E_IN" },
-                { "code": "8H1", "label": "IGST credit availed on import of goods in next financial year up to specified period", "src": "manual", "help": "Import credit of this year claimed by 30 November of the next year." },
-                { "code": "8I", "label": "Difference (G-(H+H1))", "src": "calc", "formula": "8G-8H-8H1" },
-                { "code": "8J", "label": "ITC available but not availed on import of goods (equal to I)", "src": "calc", "formula": "8I" },
-                { "code": "8K", "label": "Total ITC to be lapsed in current financial year (E + F + J)", "src": "calc", "formula": "8E+8F+8J" }
+                {"code": "8A", "label": "ITC as per GSTR-2B (Table 3 & 5 thereof)", "src": "auto", "help": "ITC that suppliers reported for you - totalled from the GSTR-2B files you upload (step 3), for invoices dated in this financial year."},
+                {"code": "8B", "label": "ITC as per sum total of 6(B) and 6(H) above", "src": "calc", "formula": "6B_IN+6B_CG+6B_IS+6H"},
+                {"code": "8C", "label": "ITC on inward supplies (other than imports and RCM) received during the financial year but availed in the next financial year up to specified period", "src": "manual", "help": "ITC of this year's invoices that you claimed in GSTR-3B between April and 30 November of the NEXT year."},
+                {"code": "8D", "label": "Difference [A-(B+C)]", "src": "calc", "formula": "8A-8B-8C", "help": "Positive = credit in GSTR-2B you did not take (it lapses). Negative = you took more than GSTR-2B shows (check R4)."},
+                {"code": "8E", "label": "ITC available but not availed", "src": "manual", "help": "Credit you could have taken but did not."},
+                {"code": "8F", "label": "ITC available but ineligible", "src": "manual", "help": "Credit shown in GSTR-2B but blocked for you (e.g. section 17(5) items)."},
+                {"code": "8G", "label": "IGST paid on import of goods (including supplies from SEZ)", "src": "manual", "help": "IGST paid at customs on Bills of Entry."},
+                {"code": "8H", "label": "IGST credit availed on import of goods (as per 6(E) above)", "src": "calc", "formula": "6E_IN"},
+                {"code": "8H1", "label": "IGST credit availed on import of goods in next financial year up to specified period", "src": "manual", "help": "Import credit of this year claimed by 30 November of the next year."},
+                {"code": "8I", "label": "Difference (G-(H+H1))", "src": "calc", "formula": "8G-8H-8H1"},
+                {"code": "8J", "label": "ITC available but not availed on import of goods (equal to I)", "src": "calc", "formula": "8I"},
+                {"code": "8K", "label": "Total ITC to be lapsed in current financial year (E + F + J)", "src": "calc", "formula": "8E+8F+8J"}
               ]
             }
           ]
         },
         {
-          "part": "IV", "title": "Details of tax paid as declared in returns filed during the financial year",
+          "part": "IV",
+          "title": "Details of tax paid as declared in returns filed during the financial year",
           "tables": [
             {
-              "no": "9", "title": "Details of tax paid as declared in returns filed during the financial year", "kind": "tax9",
+              "no": "9",
+              "title": "Details of tax paid as declared in returns filed during the financial year",
+              "kind": "tax9",
               "heads": [
-                { "code": "9_I", "label": "Integrated Tax", "key": "igst" },
-                { "code": "9_C", "label": "Central Tax", "key": "cgst" },
-                { "code": "9_S", "label": "State/UT Tax", "key": "sgst" },
-                { "code": "9_Ce", "label": "Cess", "key": "cess" },
-                { "code": "9_INT", "label": "Interest", "key": "interest" },
-                { "code": "9_LF", "label": "Late fee", "key": "latefee" },
-                { "code": "9_PEN", "label": "Penalty", "key": "penalty" },
-                { "code": "9_OTH", "label": "Other", "key": "other" }
+                {"code": "9_I", "label": "Integrated Tax", "key": "igst"},
+                {"code": "9_C", "label": "Central Tax", "key": "cgst"},
+                {"code": "9_S", "label": "State/UT Tax", "key": "sgst"},
+                {"code": "9_Ce", "label": "Cess", "key": "cess"},
+                {"code": "9_INT", "label": "Interest", "key": "interest"},
+                {"code": "9_LF", "label": "Late fee", "key": "latefee"},
+                {"code": "9_PEN", "label": "Penalty", "key": "penalty"},
+                {"code": "9_OTH", "label": "Other", "key": "other"}
               ],
               "help": "Tax payable and how you paid it (cash, or ITC of each head) across the 12 GSTR-3B returns (Table 6.1). Comes from the GSTR-3B grid; edit any cell to match your returns."
             }
           ]
         },
         {
-          "part": "V", "title": "Particulars of the transactions for the previous FY declared in returns of April to September of current FY or upto date of filing of annual return of previous FY whichever is earlier",
+          "part": "V",
+          "title": "Particulars of the transactions for the previous FY declared in returns of April to September of current FY or upto date of filing of annual return of previous FY whichever is earlier",
           "tables": [
             {
-              "no": "10-14", "title": "Amendments and ITC adjustments declared in the next financial year", "cols": ["T", "I", "C", "S", "Ce"],
+              "no": "10-14",
+              "title": "Amendments and ITC adjustments declared in the next financial year",
+              "cols": ["T", "I", "C", "S", "Ce"],
               "rows": [
-                { "code": "10", "label": "Supplies / tax declared through Amendments (+) (net of debit notes)", "src": "manual", "help": "This year's sales you added or increased in GSTR-1 filed between April and 30 November of the next year (incl. invoices you missed - see check R1)." },
-                { "code": "11", "label": "Supplies / tax reduced through Amendments (-) (net of credit notes)", "src": "manual", "help": "This year's sales you reduced in GSTR-1 filed between April and 30 November of the next year." },
-                { "code": "12", "label": "Reversal of ITC availed during previous financial year", "src": "manual", "help": "This year's ITC you reversed in the next year's GSTR-3B." },
-                { "code": "13", "label": "ITC availed for the previous financial year", "src": "manual", "help": "This year's ITC you claimed in the next year's GSTR-3B (up to 30 November)." }
+                {"code": "10", "label": "Supplies / tax declared through Amendments (+) (net of debit notes)", "src": "manual", "help": "This year's sales you added or increased in GSTR-1 filed between April and 30 November of the next year (incl. invoices you missed - see check R1)."},
+                {"code": "11", "label": "Supplies / tax reduced through Amendments (-) (net of credit notes)", "src": "manual", "help": "This year's sales you reduced in GSTR-1 filed between April and 30 November of the next year."},
+                {"code": "12", "label": "Reversal of ITC availed during previous financial year", "src": "manual", "help": "This year's ITC you reversed in the next year's GSTR-3B."},
+                {"code": "13", "label": "ITC availed for the previous financial year", "src": "manual", "help": "This year's ITC you claimed in the next year's GSTR-3B (up to 30 November)."}
               ]
             },
             {
-              "no": "14", "title": "Differential tax paid on account of declaration in 10 & 11 above", "kind": "tax14",
+              "no": "14",
+              "title": "Differential tax paid on account of declaration in 10 & 11 above",
+              "kind": "tax14",
               "heads": [
-                { "code": "14_I", "label": "Integrated Tax", "key": "igst" },
-                { "code": "14_C", "label": "Central Tax", "key": "cgst" },
-                { "code": "14_S", "label": "State/UT Tax", "key": "sgst" },
-                { "code": "14_Ce", "label": "Cess", "key": "cess" },
-                { "code": "14_INT", "label": "Interest", "key": "interest" }
+                {"code": "14_I", "label": "Integrated Tax", "key": "igst"},
+                {"code": "14_C", "label": "Central Tax", "key": "cgst"},
+                {"code": "14_S", "label": "State/UT Tax", "key": "sgst"},
+                {"code": "14_Ce", "label": "Cess", "key": "cess"},
+                {"code": "14_INT", "label": "Interest", "key": "interest"}
               ],
               "help": "Extra tax (and interest) you paid because of the amendments in Tables 10 and 11. Type it from those returns / DRC-03."
             }
           ]
         },
         {
-          "part": "VI", "title": "Other Information",
+          "part": "VI",
+          "title": "Other Information",
           "tables": [
             {
-              "no": "15", "title": "Particulars of Demands and Refunds", "cols": ["I", "C", "S", "Ce", "INT", "PEN", "LF"],
+              "no": "15",
+              "title": "Particulars of Demands and Refunds",
+              "cols": ["I", "C", "S", "Ce", "INT", "PEN", "LF"],
               "rows": [
-                { "code": "15A", "label": "Total Refund claimed", "src": "manual", "help": "Refund applications filed for this year." },
-                { "code": "15B", "label": "Total Refund sanctioned", "src": "manual" },
-                { "code": "15C", "label": "Total Refund Rejected", "src": "manual" },
-                { "code": "15D", "label": "Total Refund Pending", "src": "manual" },
-                { "code": "15E", "label": "Total demand of taxes", "src": "manual", "help": "Demand orders received for this year (show cause / DRC-07)." },
-                { "code": "15F", "label": "Total taxes paid in respect of E above", "src": "manual" },
-                { "code": "15G", "label": "Total demands pending out of E above", "src": "manual" }
+                {"code": "15A", "label": "Total Refund claimed", "src": "manual", "help": "Refund applications filed for this year."},
+                {"code": "15B", "label": "Total Refund sanctioned", "src": "manual"},
+                {"code": "15C", "label": "Total Refund Rejected", "src": "manual"},
+                {"code": "15D", "label": "Total Refund Pending", "src": "manual"},
+                {"code": "15E", "label": "Total demand of taxes", "src": "manual", "help": "Demand orders received for this year (show cause / DRC-07)."},
+                {"code": "15F", "label": "Total taxes paid in respect of E above", "src": "manual"},
+                {"code": "15G", "label": "Total demands pending out of E above", "src": "manual"}
               ]
             },
             {
-              "no": "16", "title": "Information on supplies received from composition taxpayers, deemed supply under section 143 and goods sent on approval basis", "cols": ["T", "I", "C", "S", "Ce"],
+              "no": "16",
+              "title": "Information on supplies received from composition taxpayers, deemed supply under section 143 and goods sent on approval basis",
+              "cols": ["T", "I", "C", "S", "Ce"],
               "rows": [
-                { "code": "16A", "label": "Supplies received from Composition taxpayers", "src": "manual", "help": "Purchases from suppliers under the composition scheme (their bill says 'composition taxable person')." },
-                { "code": "16B", "label": "Deemed supply under Section 143", "src": "manual", "help": "Goods sent to a job worker and not returned within 1 year (3 years for capital goods)." },
-                { "code": "16C", "label": "Goods sent on approval basis but not returned", "src": "manual", "help": "Goods sent on approval and not returned within 6 months." }
+                {"code": "16A", "label": "Supplies received from Composition taxpayers", "src": "manual", "help": "Purchases from suppliers under the composition scheme (their bill says 'composition taxable person')."},
+                {"code": "16B", "label": "Deemed supply under Section 143", "src": "manual", "help": "Goods sent to a job worker and not returned within 1 year (3 years for capital goods)."},
+                {"code": "16C", "label": "Goods sent on approval basis but not returned", "src": "manual", "help": "Goods sent on approval and not returned within 6 months."}
               ]
             },
-            { "no": "17", "title": "HSN Wise Summary of outward supplies", "kind": "hsnOut", "help": "Every HSN you sold, with quantity and tax - added up from the 12 months of GSTR-1 (Table 12)." },
-            { "no": "18", "title": "HSN Wise Summary of Inward supplies", "kind": "hsnIn", "help": "HSN summary of your purchases. Optional for many taxpayers; filled from your purchase entries." },
+            {"no": "17", "title": "HSN Wise Summary of outward supplies", "kind": "hsnOut", "help": "Every HSN you sold, with quantity and tax - added up from the 12 months of GSTR-1 (Table 12)."},
+            {"no": "18", "title": "HSN Wise Summary of Inward supplies", "kind": "hsnIn", "help": "HSN summary of your purchases. Optional for many taxpayers; filled from your purchase entries."},
             {
-              "no": "19", "title": "Late fee payable and paid", "cols": ["PAY", "PAID"],
+              "no": "19",
+              "title": "Late fee payable and paid",
+              "cols": ["PAY", "PAID"],
               "rows": [
-                { "code": "19A", "label": "Central Tax", "src": "manual", "help": "Late fee for filing this GSTR-9 after the due date - Central Tax part." },
-                { "code": "19B", "label": "State Tax", "src": "manual", "help": "Late fee - State Tax part." }
+                {"code": "19A", "label": "Central Tax", "src": "manual", "help": "Late fee for filing this GSTR-9 after the due date - Central Tax part."},
+                {"code": "19B", "label": "State Tax", "src": "manual", "help": "Late fee - State Tax part."}
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "v2017": {
+      "_about": "GSTR-9 layout used up to FY 2023-24 (before the revision by Notification 13/2025-CT): no rows 4G1, 5C1, 6A1, 6A2, 7A1, 7A2, 8H1.",
+      "parts": [
+        {
+          "part": "II",
+          "title": "Details of outward and inward supplies made during the financial year",
+          "tables": [
+            {
+              "no": "4",
+              "title": "Details of advances, inward and outward supplies on which tax is payable",
+              "cols": ["T", "I", "C", "S", "Ce"],
+              "rows": [
+                {"code": "4A", "label": "Supplies made to un-registered persons (B2C)", "src": "auto", "help": "Your sales to buyers without a GSTIN - including Amazon, Flipkart and Meesho orders to ordinary customers, after returns (net). From GSTR-1 Tables 5 and 7."},
+                {"code": "4B", "label": "Supplies made to registered persons (B2B)", "src": "auto", "help": "Tax invoices to buyers with a GSTIN (not reverse charge, not SEZ). From GSTR-1 Table 4."},
+                {"code": "4C", "label": "Zero rated supply (Export) on payment of tax (except supplies to SEZs)", "src": "auto", "help": "Exports where you paid IGST (to claim a refund). From GSTR-1 Table 6A, type WPAY."},
+                {"code": "4D", "label": "Supply to SEZs on payment of tax", "src": "auto", "help": "Sales to SEZ units/developers with IGST paid (GSTR-1 invoice type SEZ with payment)."},
+                {"code": "4E", "label": "Deemed Exports", "src": "auto", "help": "Supplies notified as deemed exports (GSTR-1 invoice type DE)."},
+                {"code": "4F", "label": "Advances on which tax has been paid but invoice has not been issued (not covered under (B) to (E) above)", "src": "manual", "help": "Advance received for services where tax was paid but the invoice was not issued by 31 March. Most goods sellers leave this 0."},
+                {"code": "4G", "label": "Inward supplies on which tax is to be paid on reverse charge basis", "src": "auto", "help": "Purchases where YOU pay GST under reverse charge (e.g. GTA freight, legal fees). Taken from GSTR-3B 3.1(d) if you entered it, else from purchases marked reverse charge."},
+                {"code": "4H", "label": "Sub-total (A to G above)", "src": "sum", "of": ["4A", "4B", "4C", "4D", "4E", "4F", "4G"]},
+                {"code": "4I", "label": "Credit Notes issued in respect of transactions specified in (B) to (E) above (-)", "src": "auto", "help": "Credit notes on B2B/export/SEZ/deemed-export supplies (GSTR-1 Table 9B), plus any you add. Marketplace B2C returns are already netted in 4A, so they are NOT here."},
+                {"code": "4J", "label": "Debit Notes issued in respect of transactions specified in (B) to (E) above (+)", "src": "auto", "help": "Debit notes on B2B/export/SEZ/deemed-export supplies (GSTR-1 Table 9B)."},
+                {"code": "4K", "label": "Supplies / tax declared through Amendments (+)", "src": "manual", "help": "Net increase from amendments made during the year in GSTR-1 (Tables 9A/9C/10). Type it from your GSTR-1 amendment tables."},
+                {"code": "4L", "label": "Supplies / tax reduced through Amendments (-)", "src": "manual", "help": "Net decrease from amendments made during the year in GSTR-1."},
+                {"code": "4M", "label": "Sub-total (I to L above)", "src": "calc", "formula": "-4I+4J+4K-4L"},
+                {"code": "4N", "label": "Supplies and advances on which tax is to be paid (H + M) above", "src": "calc", "formula": "4H+4M"}
+              ]
+            },
+            {
+              "no": "5",
+              "title": "Details of Outward supplies made during the financial year on which tax is not payable",
+              "cols": ["T"],
+              "rows": [
+                {"code": "5A", "label": "Zero rated supply (Export) without payment of tax", "src": "auto", "help": "Exports under LUT/bond without IGST (GSTR-1 Table 6A, type WOPAY)."},
+                {"code": "5B", "label": "Supply to SEZs without payment of tax", "src": "auto", "help": "Sales to SEZ under LUT (GSTR-1 invoice type SEZ without payment)."},
+                {"code": "5C", "label": "Supplies on which tax is to be paid by the recipient on reverse charge basis", "src": "auto", "help": "Your sales where the BUYER pays GST under reverse charge (GSTR-1 B2B invoices marked reverse charge)."},
+                {"code": "5D", "label": "Exempted", "src": "auto", "help": "Exempt supplies (GSTR-1 Table 8, exempted column)."},
+                {"code": "5E", "label": "Nil Rated", "src": "auto", "help": "0% GST items you sold (GSTR-1 Table 8, nil rated column)."},
+                {"code": "5F", "label": "Non-GST supply (includes 'no supply')", "src": "auto", "help": "Non-GST supplies (GSTR-1 Table 8, non-GST column)."},
+                {"code": "5G", "label": "Sub-total (A to F above)", "src": "sum", "of": ["5A", "5B", "5C", "5D", "5E", "5F"]},
+                {"code": "5H", "label": "Credit Notes issued in respect of transactions specified in A to F above (-)", "src": "auto", "help": "Credit notes on the supplies in 5A to 5F."},
+                {"code": "5I", "label": "Debit Notes issued in respect of transactions specified in A to F above (+)", "src": "auto", "help": "Debit notes on the supplies in 5A to 5F."},
+                {"code": "5J", "label": "Supplies declared through Amendments (+)", "src": "manual", "help": "Net increase from GSTR-1 amendments for these supplies."},
+                {"code": "5K", "label": "Supplies reduced through Amendments (-)", "src": "manual", "help": "Net decrease from GSTR-1 amendments for these supplies."},
+                {"code": "5L", "label": "Sub-Total (H to K above)", "src": "calc", "formula": "-5H+5I+5J-5K"},
+                {"code": "5M", "label": "Turnover on which tax is not to be paid (G + L above)", "src": "calc", "formula": "5G+5L"},
+                {"code": "5N", "label": "Total Turnover (including advances) (4N + 5M - 4G above)", "src": "calc", "formula": "4N+5M-4G", "colsFrom": "T"}
+              ]
+            }
+          ]
+        },
+        {
+          "part": "III",
+          "title": "Details of ITC for the financial year",
+          "tables": [
+            {
+              "no": "6",
+              "title": "Details of ITC availed during the financial year",
+              "cols": ["I", "C", "S", "Ce"],
+              "rows": [
+                {"code": "6A", "label": "Total amount of input tax credit availed through FORM GSTR-3B (sum total of Table 4A of FORM GSTR-3B)", "src": "auto", "help": "All ITC you claimed in the 12 GSTR-3B returns (Table 4A). Comes from the GSTR-3B grid (step 3)."},
+                {"code": "6B_IN", "label": "6B Inward supplies (other than imports and inward supplies liable to reverse charge but includes services received from SEZs) - Inputs", "src": "auto", "help": "ITC on purchases of goods for resale/manufacture from GST-registered suppliers. Worked out as: all eligible purchase ITC in your books minus what you put under Capital goods and Input services below."},
+                {"code": "6B_CG", "label": "6B - Capital Goods", "src": "manual", "help": "ITC on machines, computers, furniture and other capital goods."},
+                {"code": "6B_IS", "label": "6B - Input Services", "src": "manual", "help": "ITC on services: rent, courier, advertising, accountant, marketplace fees (commission, shipping)."},
+                {"code": "6C_IN", "label": "6C Inward supplies received from unregistered persons liable to reverse charge (other than 6B above) on which tax is paid & ITC availed - Inputs", "src": "auto", "help": "RCM purchases from unregistered suppliers, where you paid the tax and took credit."},
+                {"code": "6D_IN", "label": "6D Inward supplies received from registered persons liable to reverse charge (other than 6B above) on which tax is paid and ITC availed - Inputs", "src": "auto", "help": "RCM purchases from registered suppliers (e.g. GTA), where you paid the tax and took credit."},
+                {"code": "6E_IN", "label": "6E Import of goods (including supplies from SEZs) - Inputs", "src": "manual", "help": "IGST credit on imported goods (Bill of Entry)."},
+                {"code": "6F", "label": "6F Import of services (excluding inward supplies from SEZs)", "src": "manual", "help": "IGST paid on imported services under reverse charge."},
+                {"code": "6G", "label": "6G Input Tax credit received from ISD", "src": "manual", "help": "Credit distributed by your head office (Input Service Distributor)."},
+                {"code": "6H", "label": "6H Amount of ITC reclaimed (other than B above) under the provisions of the Act", "src": "manual", "help": "ITC you reversed earlier and took back this year (e.g. after paying the supplier within 180 days)."},
+                {"code": "6I", "label": "Sub-total (B to H above)", "src": "sum", "of": ["6B_IN", "6B_CG", "6B_IS", "6C_IN", "6D_IN", "6E_IN", "6F", "6G", "6H"]},
+                {"code": "6J", "label": "Difference (I - A above)", "src": "calc", "formula": "6I-6A", "help": "Should be zero. If not, your split in 6B-6H does not add up to the ITC claimed in GSTR-3B."},
+                {"code": "6K", "label": "Transition Credit through TRAN-I (including revisions if any)", "src": "manual", "help": "Only for old (2017) transition credit. Usually 0."},
+                {"code": "6L", "label": "Transition Credit through TRAN-II", "src": "manual", "help": "Usually 0."},
+                {"code": "6M", "label": "Any other ITC availed but not specified above (ITC-01, ITC-02, ITC-02A)", "src": "manual", "help": "Credit taken through Forms ITC-01, ITC-02 or ITC-02A (new registration, business transfer). Usually 0."},
+                {"code": "6N", "label": "Sub-total (K to M above)", "src": "sum", "of": ["6K", "6L", "6M"]},
+                {"code": "6O", "label": "Total ITC availed (I + N above)", "src": "calc", "formula": "6I+6N"}
+              ]
+            },
+            {
+              "no": "7",
+              "title": "Details of ITC Reversed and Ineligible ITC for the financial year",
+              "cols": ["I", "C", "S", "Ce"],
+              "rows": [
+                {"code": "7A", "label": "As per Rule 37", "src": "manual", "help": "ITC reversed because you did not pay the supplier within 180 days."},
+                {"code": "7B", "label": "As per Rule 39", "src": "manual", "help": "ISD credit reversed. Usually 0."},
+                {"code": "7C", "label": "As per Rule 42", "src": "manual", "help": "Common ITC reversed because part of the use was for exempt supplies or personal use."},
+                {"code": "7D", "label": "As per Rule 43", "src": "manual", "help": "Same as 7C, for capital goods."},
+                {"code": "7E", "label": "As per section 17(5)", "src": "manual", "help": "Blocked credit you had claimed and reversed: motor cars, food, personal use, gifts, etc."},
+                {"code": "7F", "label": "Reversal of TRAN-I credit", "src": "manual", "help": "Usually 0."},
+                {"code": "7G", "label": "Reversal of TRAN-II credit", "src": "manual", "help": "Usually 0."},
+                {"code": "7H", "label": "Other reversals (pl. specify)", "src": "manual", "help": "Any other reversal - e.g. ITC claimed on an invoice that never appeared in GSTR-2B (see the reconciliation, check R4)."},
+                {"code": "7I", "label": "Total ITC Reversed (Sum of A to H above)", "src": "sum", "of": ["7A", "7B", "7C", "7D", "7E", "7F", "7G", "7H"]},
+                {"code": "7J", "label": "Net ITC Available for Utilization (6O - 7I)", "src": "calc", "formula": "6O-7I"}
+              ]
+            },
+            {
+              "no": "8",
+              "title": "Other ITC related information",
+              "cols": ["I", "C", "S", "Ce"],
+              "rows": [
+                {"code": "8A", "label": "ITC as per GSTR-2B (Table 3 & 5 thereof)", "src": "auto", "help": "ITC that suppliers reported for you - totalled from the GSTR-2B files you upload (step 3), for invoices dated in this financial year."},
+                {"code": "8B", "label": "ITC as per sum total of 6(B) and 6(H) above", "src": "calc", "formula": "6B_IN+6B_CG+6B_IS+6H"},
+                {"code": "8C", "label": "ITC on inward supplies (other than imports and RCM) received during the financial year but availed in the next financial year up to specified period", "src": "manual", "help": "ITC of this year's invoices that you claimed in GSTR-3B between April and 30 November of the NEXT year."},
+                {"code": "8D", "label": "Difference [A-(B+C)]", "src": "calc", "formula": "8A-8B-8C", "help": "Positive = credit in GSTR-2B you did not take (it lapses). Negative = you took more than GSTR-2B shows (check R4)."},
+                {"code": "8E", "label": "ITC available but not availed", "src": "manual", "help": "Credit you could have taken but did not."},
+                {"code": "8F", "label": "ITC available but ineligible", "src": "manual", "help": "Credit shown in GSTR-2B but blocked for you (e.g. section 17(5) items)."},
+                {"code": "8G", "label": "IGST paid on import of goods (including supplies from SEZ)", "src": "manual", "help": "IGST paid at customs on Bills of Entry."},
+                {"code": "8H", "label": "IGST credit availed on import of goods (as per 6(E) above)", "src": "calc", "formula": "6E_IN"},
+                {"code": "8I", "label": "Difference (G-H)", "src": "calc", "formula": "8G-8H"},
+                {"code": "8J", "label": "ITC available but not availed on import of goods (equal to I)", "src": "calc", "formula": "8I"},
+                {"code": "8K", "label": "Total ITC to be lapsed in current financial year (E + F + J)", "src": "calc", "formula": "8E+8F+8J"}
+              ]
+            }
+          ]
+        },
+        {
+          "part": "IV",
+          "title": "Details of tax paid as declared in returns filed during the financial year",
+          "tables": [
+            {
+              "no": "9",
+              "title": "Details of tax paid as declared in returns filed during the financial year",
+              "kind": "tax9",
+              "heads": [
+                {"code": "9_I", "label": "Integrated Tax", "key": "igst"},
+                {"code": "9_C", "label": "Central Tax", "key": "cgst"},
+                {"code": "9_S", "label": "State/UT Tax", "key": "sgst"},
+                {"code": "9_Ce", "label": "Cess", "key": "cess"},
+                {"code": "9_INT", "label": "Interest", "key": "interest"},
+                {"code": "9_LF", "label": "Late fee", "key": "latefee"},
+                {"code": "9_PEN", "label": "Penalty", "key": "penalty"},
+                {"code": "9_OTH", "label": "Other", "key": "other"}
+              ],
+              "help": "Tax payable and how you paid it (cash, or ITC of each head) across the 12 GSTR-3B returns (Table 6.1). Comes from the GSTR-3B grid; edit any cell to match your returns."
+            }
+          ]
+        },
+        {
+          "part": "V",
+          "title": "Particulars of the transactions for the previous FY declared in returns of April to September of current FY or upto date of filing of annual return of previous FY whichever is earlier",
+          "tables": [
+            {
+              "no": "10-14",
+              "title": "Amendments and ITC adjustments declared in the next financial year",
+              "cols": ["T", "I", "C", "S", "Ce"],
+              "rows": [
+                {"code": "10", "label": "Supplies / tax declared through Amendments (+) (net of debit notes)", "src": "manual", "help": "This year's sales you added or increased in GSTR-1 filed between April and 30 November of the next year (incl. invoices you missed - see check R1)."},
+                {"code": "11", "label": "Supplies / tax reduced through Amendments (-) (net of credit notes)", "src": "manual", "help": "This year's sales you reduced in GSTR-1 filed between April and 30 November of the next year."},
+                {"code": "12", "label": "Reversal of ITC availed during previous financial year", "src": "manual", "help": "This year's ITC you reversed in the next year's GSTR-3B."},
+                {"code": "13", "label": "ITC availed for the previous financial year", "src": "manual", "help": "This year's ITC you claimed in the next year's GSTR-3B (up to 30 November)."}
+              ]
+            },
+            {
+              "no": "14",
+              "title": "Differential tax paid on account of declaration in 10 & 11 above",
+              "kind": "tax14",
+              "heads": [
+                {"code": "14_I", "label": "Integrated Tax", "key": "igst"},
+                {"code": "14_C", "label": "Central Tax", "key": "cgst"},
+                {"code": "14_S", "label": "State/UT Tax", "key": "sgst"},
+                {"code": "14_Ce", "label": "Cess", "key": "cess"},
+                {"code": "14_INT", "label": "Interest", "key": "interest"}
+              ],
+              "help": "Extra tax (and interest) you paid because of the amendments in Tables 10 and 11. Type it from those returns / DRC-03."
+            }
+          ]
+        },
+        {
+          "part": "VI",
+          "title": "Other Information",
+          "tables": [
+            {
+              "no": "15",
+              "title": "Particulars of Demands and Refunds",
+              "cols": ["I", "C", "S", "Ce", "INT", "PEN", "LF"],
+              "rows": [
+                {"code": "15A", "label": "Total Refund claimed", "src": "manual", "help": "Refund applications filed for this year."},
+                {"code": "15B", "label": "Total Refund sanctioned", "src": "manual"},
+                {"code": "15C", "label": "Total Refund Rejected", "src": "manual"},
+                {"code": "15D", "label": "Total Refund Pending", "src": "manual"},
+                {"code": "15E", "label": "Total demand of taxes", "src": "manual", "help": "Demand orders received for this year (show cause / DRC-07)."},
+                {"code": "15F", "label": "Total taxes paid in respect of E above", "src": "manual"},
+                {"code": "15G", "label": "Total demands pending out of E above", "src": "manual"}
+              ]
+            },
+            {
+              "no": "16",
+              "title": "Information on supplies received from composition taxpayers, deemed supply under section 143 and goods sent on approval basis",
+              "cols": ["T", "I", "C", "S", "Ce"],
+              "rows": [
+                {"code": "16A", "label": "Supplies received from Composition taxpayers", "src": "manual", "help": "Purchases from suppliers under the composition scheme (their bill says 'composition taxable person')."},
+                {"code": "16B", "label": "Deemed supply under Section 143", "src": "manual", "help": "Goods sent to a job worker and not returned within 1 year (3 years for capital goods)."},
+                {"code": "16C", "label": "Goods sent on approval basis but not returned", "src": "manual", "help": "Goods sent on approval and not returned within 6 months."}
+              ]
+            },
+            {"no": "17", "title": "HSN Wise Summary of outward supplies", "kind": "hsnOut", "help": "Every HSN you sold, with quantity and tax - added up from the 12 months of GSTR-1 (Table 12)."},
+            {"no": "18", "title": "HSN Wise Summary of Inward supplies", "kind": "hsnIn", "help": "HSN summary of your purchases. Optional for many taxpayers; filled from your purchase entries."},
+            {
+              "no": "19",
+              "title": "Late fee payable and paid",
+              "cols": ["PAY", "PAID"],
+              "rows": [
+                {"code": "19A", "label": "Central Tax", "src": "manual", "help": "Late fee for filing this GSTR-9 after the due date - Central Tax part."},
+                {"code": "19B", "label": "State Tax", "src": "manual", "help": "Late fee - State Tax part."}
               ]
             }
           ]
@@ -211,5 +601,16 @@
       ]
     }
   },
-  "colLabels": { "T": "Taxable value", "I": "IGST", "C": "CGST", "S": "SGST/UTGST", "Ce": "Cess", "INT": "Interest", "PEN": "Penalty", "LF": "Late fee", "PAY": "Payable", "PAID": "Paid" }
+  "colLabels": {
+    "T": "Taxable value",
+    "I": "IGST",
+    "C": "CGST",
+    "S": "SGST/UTGST",
+    "Ce": "Cess",
+    "INT": "Interest",
+    "PEN": "Penalty",
+    "LF": "Late fee",
+    "PAY": "Payable",
+    "PAID": "Paid"
+  }
 }

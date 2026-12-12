@@ -31,8 +31,23 @@
 
   /* ---------------- financial-year helpers ---------------- */
   function fyMonths(year) {
-    const [y, m] = year.start.split('-').map(Number), out = [];
-    for (let i = 0; i < 12; i++) { const d = new Date(y, m - 1 + i, 1); out.push(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')); }
+    // start → end (FY 2017-18 starts 1 Jul 2017, so it has 9 months); 12 at most
+    const [y, m] = year.start.split('-').map(Number), last = String(year.end || '').slice(0, 7), out = [];
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(y, m - 1 + i, 1), k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      if (last && k > last) break; out.push(k);
+    }
+    return out;
+  }
+  // TCS rate(s) in force during a month: [] before TCS began (Oct 2018); two rates in the month it changed (Jul 2024)
+  function tcsPcts(year, m) {
+    const list = (year.tcsRates || []).slice().sort((a, b) => a.from.localeCompare(b.from));
+    if (!list.length) return num(year.tcsRatePct) ? [num(year.tcsRatePct)] : [];
+    const first = m + '-01', endM = m + '-31', out = [];
+    list.forEach((r, i) => {
+      const to = list[i + 1] ? list[i + 1].from : '9999-12-31';      // rate r runs [from, to)
+      if (r.from <= endM && to > first) out.push(num(r.pct));
+    });
     return out;
   }
   const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -55,6 +70,10 @@
     const B = { b2c: Z(), b2b: Z(), sezWp: Z(), deemed: Z(), expWp: Z(), b2bRcm: Z(), sezWop: Z(), expWop: Z(), nil: Z(), exempt: Z(), nongst: Z(),
       cnTax: Z(), dnTax: Z(), cnNoTax: Z(), dnNoTax: Z(), invoices: [], hsn: [], amendments: 0 };
     const det = it => { const d = it.itm_det || it; return { T: num(d.txval), I: num(d.iamt), C: num(d.camt), S: num(d.samt), Ce: num(d.csamt), rt: num(d.rt) }; };
+    if (J.__vt_totals) {          // a filed GSTR-1 known only by its totals: no invoice list to compare
+      const T = J.__vt_totals; B.noDetail = true;
+      Object.keys(T).forEach(k => { if (B[k] && !Array.isArray(B[k])) add(B[k], T[k]); });
+    }
     (J.b2b || []).forEach(s => (s.inv || []).forEach(inv => {
       const typ = String(inv.inv_typ || 'R').toUpperCase(), rcm = String(inv.rchrg || 'N').toUpperCase() === 'Y';
       const tot = Z();
@@ -97,7 +116,7 @@
     const S = gstr1Summary({});
     list.forEach(b => {
       Object.keys(S).forEach(k => { if (S[k] && typeof S[k] === 'object' && !Array.isArray(S[k])) add(S[k], b[k]); });
-      S.invoices = S.invoices.concat(b.invoices); S.hsn = S.hsn.concat(b.hsn); S.amendments += b.amendments;
+      S.invoices = S.invoices.concat(b.invoices); S.hsn = S.hsn.concat(b.hsn); S.amendments += b.amendments; if (b.noDetail) S.noDetail = true;
     });
     Object.keys(S).forEach(k => { if (S[k] && typeof S[k] === 'object' && !Array.isArray(S[k])) S[k] = round(S[k]); });
     return S;
@@ -300,8 +319,17 @@
       const bT = r2(bk.taxedNet.T + bk.zero.T + bk.nil.T + bk.exempt.T), bX = taxOf(bk.taxedNet);
       if (!p.filed) { r1.push({ period: periodLabel(p.months), a: bT, aTax: bX, b: null, bTax: null, status: 'na', note: 'No filed GSTR-1 uploaded' }); return; }
       const fs = p.filed.sum, fT = r2(fs.taxedNet.T + fs.zero.T + fs.nil.T + fs.exempt.T), fX = taxOf(fs.taxedNet);
+      if (!bT && !bX && !bk.invoices.length) {   // e.g. a year before you used VISUTRA: nothing to compare, GSTR-9 uses the filed figures
+        r1.push({ period: periodLabel(p.months), a: null, aTax: null, b: fT, bTax: fX, status: 'na', note: 'No books for this period — the filed GSTR-1 is used as it is' }); return;
+      }
       const s = worst([status(bT, fT, settings), status(bX, fX, settings)]);
-      r1.push({ period: periodLabel(p.months), a: bT, aTax: bX, b: fT, bTax: fX, status: s });
+      r1.push({ period: periodLabel(p.months), a: bT, aTax: bX, b: fT, bTax: fX, status: s, note: fs.noDetail ? 'Filed GSTR-1 entered as totals — compared in total only' : '' });
+      if (fs.noDetail) {
+        if (s !== 'ok') issue('R1', periodLabel(p.months), 'Total', `Total sales differ: books ${rs(bT)} (tax ${rs(bX)}), GSTR-1 filed ${rs(fT)} (tax ${rs(fX)}).`,
+          'Invoices missed or added while filing, returns counted in another month, or a typing error in the totals you entered.',
+          'Upload the portal ZIP/JSON or Excel for this period to see which invoices differ. GSTR-9 uses the FILED figure.', s);
+        return;
+      }
       // invoice-wise for B2B
       const key = i => i.ctin + '|' + String(i.no).replace(/\s/g, '').toUpperCase();
       const fMap = {}; fs.invoices.forEach(i => { fMap[key(i)] = i; });
@@ -386,15 +414,20 @@
       status: worst(r4rows.map(r => r.status).concat(inv.rows.some(r => r.status === 'missing-in-2b') ? ['bad'] : inv.rows.some(r => r.status !== 'matched') ? ['minor'] : [])) };
 
     // R5 marketplace sales vs TCS reported by the operator
-    const rate = num(year.tcsRatePct) / 100;
     const r5rows = [];
     const ecoNames = Array.from(new Set(Object.keys(x.eco).concat(Object.keys(x.tcs))));
     ecoNames.forEach(eco => months.forEach(m => {
       const a = (x.eco[eco] || {})[m], t = (x.tcs[eco] || {})[m];
       if (a == null && !t) return;
-      const b = t ? (t.net != null && t.net !== '' ? num(t.net) : (t.tax != null && t.tax !== '' && rate ? r2(num(t.tax) / rate) : null)) : null;
+      const pcts = tcsPcts(year, m);
+      if (!pcts.length) { r5rows.push({ period: monthLabel(m), op: eco, a: r2(a || 0), b: null, status: 'na', note: 'No TCS before 1 Oct 2018' }); return; }
+      const hasNet = t && t.net != null && t.net !== '', hasTax = t && t.tax != null && t.tax !== '';
+      // TCS ÷ rate; in the month the rate changed (Jul 2024: 1% → 0.5% from the 10th) take the rate that fits best
+      const cands = hasNet ? [num(t.net)] : hasTax ? pcts.map(p => r2(num(t.tax) / (p / 100))) : [null];
+      const b = cands.reduce((best, c) => best == null || (c != null && Math.abs(c - num(a)) < Math.abs(best - num(a))) ? c : best, null);
+      const used = hasNet ? null : pcts[cands.indexOf(b)];
       const s = status(a == null ? 0 : a, b, settings);
-      r5rows.push({ period: monthLabel(m), op: eco, a: r2(a || 0), b, status: s, note: b == null ? 'TCS figure not entered' : t && t.net == null ? 'implied from TCS ÷ ' + year.tcsRatePct + '%' : '' });
+      r5rows.push({ period: monthLabel(m), op: eco, a: r2(a || 0), b, status: s, note: b == null ? 'TCS figure not entered' : !hasNet ? 'implied from TCS ÷ ' + used + '%' + (pcts.length > 1 ? ' (rate changed this month)' : '') : '' });
       if (s === 'bad') issue('R5', monthLabel(m), eco, `${eco}: your imported sales ${rs(r2(a || 0))}, operator reported ${rs(b)} for TCS.`,
         'A report not imported (or imported twice), returns/cancellations counted in a different month, or the operator reported late.',
         'Check that month\'s imports in GST Online Seller. TCS is not a tax liability — only claim the TCS credit the operator actually deposited.');
@@ -495,7 +528,7 @@
     return { json: res.json, eco, issues: res.issues };
   }
 
-  const api = { platformEntries, booksMonth, quarters, fyMonths, monthLabel, periodLabel, monthsOfFp, gstr1Summary, sumSummaries, booksItc, purchaseItc, build, reconcile, matchInvoices,
+  const api = { tcsPcts, platformEntries, booksMonth, quarters, fyMonths, monthLabel, periodLabel, monthsOfFp, gstr1Summary, sumSummaries, booksItc, purchaseItc, build, reconcile, matchInvoices,
     status, fmtDate, emptyGrid, gstr3bFromBooks, taxOf, r2, HEADS };
   root.VTG9 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
