@@ -49,7 +49,7 @@ auth.onAuthStateChanged(async user => {
 /* ================= load & compute ================= */
 async function selectReturn(){
   G9.year = G9.cfg.years[G9.fy]; G9.format = G9.cfg.formats[G9.year.format];
-  G9.tot = null;
+  G9.tot = null; G9.portalChecks = null;
   try{ localStorage.setItem('vtG9Sel', JSON.stringify({ gstin: G9.gstin, fy: G9.fy, step: G9.step })); }catch(e){}
   msg('');
   $('g9Body').innerHTML = '<div class="card"><p class="sub" style="margin:0">Loading your data for ' + esc(G9.gstin) + ' · ' + esc(G9.year.label) + '…</p></div>';
@@ -120,6 +120,16 @@ function compute(){
     settings: { tolerance: G9.ret.settings.tolerance != null ? G9.ret.settings.tolerance : G9.year.tolerance, minorPct: G9.year.minorPct,
       otherPanTurnover: numIn(G9.ret.settings.otherPanTurnover), quarterly: !!G9.ret.settings.quarterly } });
   G9.tcsMerged = tcs;
+  // R8: compared with the GSTR-9 the portal auto-filled from your filed returns (if you uploaded it)
+  G9.portal9 = null;
+  const sys = G9.uploads.find(u => u.type === 'gstr9sys');
+  if(sys && window.VTG9Portal){
+    try{
+      G9.portal9 = VTG9Portal.fromPortalJson(sys.json, G9.format);
+      const r = VTG9Portal.compare(G9.res, G9.portal9, { format: G9.format, tolerance: G9.ret.settings.tolerance != null ? G9.ret.settings.tolerance : G9.year.tolerance, minorPct: G9.year.minorPct });
+      G9.res.recon.checks.R8 = r.check; G9.res.mismatches = G9.res.mismatches.concat(r.issues);
+    }catch(e){ G9.portal9 = null; }
+  }
 }
 function save(){
   if(G9.final) return;
@@ -247,7 +257,7 @@ function step3(){
     <details class="g9-m" open><summary>A · Filed GSTR-1 <span class="badge ${g1Missing().length ? 'warn' : 'ok'}">${g1.length} file(s)</span></summary><div>
       <p class="sub" style="margin-bottom:4px">Any of these works, for this year or an old one — you can pick several files at once:</p>
       <ul class="g9-ways">
-        <li><b>ZIP or JSON</b> from the GST portal: Returns Dashboard → GSTR-1 → <b>Download</b> → Generate JSON file. Best — every invoice is checked.</li>
+        <li><b>ZIP or JSON</b> from the GST portal: Returns Dashboard → pick the year and ${q ? 'quarter' : 'month'} → GSTR-1 tile → <b>PREPARE OFFLINE</b> → Download tab → <b>GENERATE JSON FILE TO DOWNLOAD</b> (ready in about 20 minutes). Best — every invoice is checked.</li>
         <li><b>Excel</b>: the GST Offline Tool workbook (sheets b2b, b2cl, b2cs, cdnr, cdnur, exp, exemp, hsn). Pick the ${q ? 'quarter' : 'month'} first.</li>
         <li><b>PDF</b> of the filed return (GSTR-1 → View → Download PDF). Only totals are read, and you check them before saving.</li>
         <li>No file? <b>Type the totals</b> from the filed return.</li></ul>
@@ -268,7 +278,10 @@ function step3(){
 
     <details class="g9-m"><summary>C · GSTR-3B figures <span class="badge ${G9.res.has3b ? 'ok' : 'warn'}">${Object.keys(G9.ret.gstr3b).length} ${q ? 'quarter(s)' : 'month(s)'}</span></summary><div>
       <p class="sub">Type the numbers from each filed GSTR-3B (portal → GSTR-3B → View / Download PDF). <b>Fill from books</b> copies what your own data says — then correct it to what you actually filed.</p>
-      <div class="g9-row" style="margin-bottom:8px"><button class="btn small" onclick="fill3bAll()">Fill empty ${q ? 'quarters' : 'months'} from books</button></div>
+      <div class="g9-row" style="margin-bottom:8px;align-items:flex-end"><button class="btn small" onclick="fill3bAll()">Fill empty ${q ? 'quarters' : 'months'} from books</button>
+        <div class="field"><label for="g93bMonth">${q ? 'Quarter' : 'Month'} (if the file doesn't say)</label><select id="g93bMonth">${periodOptions()}</select></div>
+        <div class="field" style="flex:1"><label for="g93bFile">Or read a GSTR-3B file — JSON, or the GSTR-3B Excel Utility (.xlsm)</label><input type="file" id="g93bFile" accept=".json,.xlsm,.xlsx,application/json" multiple onchange="upload3b(this)"></div></div>
+      <p class="sub" style="margin-top:0">A file fills Tables 3.1, 4 and 5.1 and the tax payable; type how the tax was <b>paid</b> (6.1) from the filed return.</p>
       ${(q ? VTG9.quarters(months).map(x => x[2]) : months).map(m => g3Block(m, q)).join('')}
     </div></details>
 
@@ -279,6 +292,12 @@ function step3(){
         return `<td><input inputmode="decimal" value="${v.net != null && v.net !== '' ? esc(v.net) : (t.from === 'tool' ? esc(t.net) : '')}" placeholder="${t.from === 'tool' ? 'from GST Online Seller' : ''}" aria-label="${esc(e)} ${m} net value" onchange="setTcs('${e}','${m}','net',this.value)"></td><td><input inputmode="decimal" value="${v.tax != null ? esc(v.tax) : ''}" aria-label="${esc(e)} ${m} TCS" onchange="setTcs('${e}','${m}','tax',this.value)"></td>`; }).join('')}</tr>`).join('')}
       </tbody></table></div>
     </div></details>
+    <details class="g9-m" ${G9.uploads.some(u => u.type === 'gstr9sys') ? 'open' : ''}><summary>E · GSTR-9 auto-filled by the portal <span class="badge ${G9.portal9 ? 'ok' : 'off'}">${G9.portal9 ? 'uploaded' : 'optional'}</span></summary><div>
+      <p class="sub">GST portal → Annual Return → pick ${esc(G9.fy)} → GSTR-9 tile → <b>PREPARE OFFLINE</b> → Download tab → <b>GENERATE JSON FILE TO DOWNLOAD</b> (about 20 minutes; unzip it). The portal fills it from the GSTR-1 and GSTR-3B you filed. Step 5 then compares it with this page, row by row (check R8).</p>
+      <input type="file" id="g9SysFile" accept=".json,.zip,application/json,application/zip" onchange="uploadSys9(this)">
+      ${G9.portal9 ? `<p class="sub" style="margin:6px 0 0">Uploaded: <b>${esc((G9.uploads.find(u => u.type === 'gstr9sys') || {}).file || '')}</b> — 6A (ITC in GSTR-3B) ${inr(sumTax(G9.portal9.values['6A']))}, 8A (GSTR-2B) ${inr(sumTax(G9.portal9.values['8A']))}. <button class="btn small danger" style="padding:2px 8px" onclick="removeUpload('${esc((G9.uploads.find(u => u.type === 'gstr9sys') || {}).id || '')}')">✕</button></p>` : ''}
+    </div></details>
+
     ${nav(2, 4)}</div>`;
 }
 const G3F = [
@@ -459,6 +478,49 @@ async function saveTotals(){
     G9.tot = null; recompute(); renderStep(); msg('Saved the GSTR-1 totals for ' + VTG9.periodLabel((periodList().find(p => p.v === per) || { ms: [per] }).ms) + '.', true);
   }catch(e){ msg('Could not save: ' + (e.message || e), false); }
 }
+const sumTax = v => (v ? (Number(v.I) || 0) + (Number(v.C) || 0) + (Number(v.S) || 0) + (Number(v.Ce) || 0) : 0);
+async function upload3b(input){
+  const files = Array.from(input.files || []); if(!files.length) return;
+  const notes = []; let ok = 0;
+  for(const f of files){
+    try{
+      const r = /\.json$/i.test(f.name) ? VTG9Portal.gstr3bFromJson(JSON.parse(await readFile(f)))
+        : VTG9Portal.gstr3bFromWorkbook(XLSX, XLSX.read(new Uint8Array(await readFile(f, true)), { type: 'array' }));
+      if(r.gstin && r.gstin !== G9.gstin){ notes.push(`${f.name} is for GSTIN ${r.gstin}, not ${G9.gstin}.`); continue; }
+      let m = r.period || ($('g93bMonth') || {}).value;
+      const q = !!G9.ret.settings.quarterly;
+      if(q){ const p = VTG9.quarters(VTG9.fyMonths(G9.year)).find(x => x.includes(m)); m = p ? p[p.length - 1] : m; }
+      if(!VTG9.fyMonths(G9.year).includes(m)){ notes.push(`${f.name} is for ${m}, outside ${G9.year.label}.`); continue; }
+      const old = G9.ret.gstr3b[m];   // keep how tax was paid (6.1) if it was already typed
+      if(old && old.pay) Object.keys(r.grid.pay).forEach(h => { ['cash', 'itcI', 'itcC', 'itcS', 'itcCe'].forEach(k => { if(old.pay[h] && old.pay[h][k]) r.grid.pay[h][k] = old.pay[h][k]; }); });
+      G9.ret.gstr3b[m] = Object.assign(r.grid, { source: f.name }); ok++;
+    }catch(e){ notes.push(`${f.name}: ${e.message || e}`); }
+  }
+  input.value = '';
+  if(ok){ save(); recompute(); }
+  renderStep();
+  msg((ok ? `Read ${ok} GSTR-3B file(s) — check the figures, and type how tax was paid (6.1). ` : '') + notes.join(' '), !notes.length);
+}
+async function uploadSys9(input){
+  const f = (input.files || [])[0]; if(!f) return;
+  try{
+    let j;
+    if(/\.zip$/i.test(f.name)){
+      const z = await (await lib('jszip')).loadAsync(await readFile(f, true));
+      const e = Object.values(z.files).find(x => !x.dir && /\.json$/i.test(x.name)); if(!e) throw new Error('no JSON file inside the ZIP');
+      j = JSON.parse(await e.async('string'));
+    } else j = JSON.parse(await readFile(f));
+    const P = VTG9Portal.fromPortalJson(j, G9.format);
+    if(P.gstin && P.gstin !== G9.gstin) throw new Error(`it is for GSTIN ${P.gstin}, not ${G9.gstin}`);
+    if(P.fy && P.fy !== G9.fy) throw new Error(`it is for FY ${P.fy}, not ${G9.fy} — choose that year in step 1 first`);
+    const id = `${G9.gstin}_${G9.fy}_gstr9sys_${G9.fy}`;
+    const doc = { gstin: G9.gstin, fy: G9.fy, type: 'gstr9sys', period: G9.fy, months: [], file: f.name, json: j, uploadedAt: firebase.firestore.FieldValue.serverTimestamp() };
+    await col('gstr9Uploads').doc(id).set(doc);
+    G9.uploads = G9.uploads.filter(u => u.id !== id).concat([Object.assign({ id }, doc)]);
+    recompute(); renderStep(); msg('Saved the portal\'s GSTR-9 — see check R8 in step 5.', true);
+  }catch(e){ msg(`${f.name}: ${e.message || e}`, false); }
+  input.value = '';
+}
 async function upload2b(input){
   const files = Array.from(input.files || []); if(!files.length) return;
   const months = VTG9.fyMonths(G9.year); let ok = 0;
@@ -531,7 +593,7 @@ function setNested(group, head, k, v){
 
 /* ================= step 5 ================= */
 function step5(){
-  const C = G9.res.recon.checks, ids = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7'];
+  const C = G9.res.recon.checks, ids = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7'].concat(C.R8 ? ['R8'] : []);
   const counts = { ok: 0, minor: 0, bad: 0, na: 0 }; ids.forEach(k => counts[C[k].status]++);
   const card = id => {
     const c = C[id], issues = G9.res.mismatches.filter(i => i.check === id);
@@ -548,7 +610,7 @@ function step5(){
     </div></details>`;
   };
   return `<div class="card"><h2>5 · Reconciliation</h2>
-    <p class="sub">Seven checks before filing. Tolerance ₹${esc(G9.ret.settings.tolerance != null ? G9.ret.settings.tolerance : G9.year.tolerance)} (change it in step 4). Fix what you can at the source; the rest is explained per item.</p>
+    <p class="sub">${ids.length === 8 ? 'Eight' : 'Seven'} checks before filing${ids.length === 8 ? '' : ' (an eighth, against the GSTR-9 the portal auto-fills, appears once you upload that file in step 3 E)'}. Tolerance ₹${esc(G9.ret.settings.tolerance != null ? G9.ret.settings.tolerance : G9.year.tolerance)} (change it in step 4). Fix what you can at the source; the rest is explained per item.</p>
     <div class="g9-kpis"><div class="g9-kpi"><span>Matched</span><b style="color:#15803D">${counts.ok}</b></div><div class="g9-kpi"><span>Minor differences</span><b style="color:#A16207">${counts.minor}</b></div><div class="g9-kpi"><span>Mismatches</span><b style="color:#B91C1C">${counts.bad}</b></div><div class="g9-kpi"><span>No data yet</span><b>${counts.na}</b></div></div>
     <div class="g9-note red">ITC for ${esc(G9.fy)} could only be claimed up to <b>${VTG9.fmtDate(G9.year.itcCutoff)}</b> (section 16(4)). Credit missed by then has lapsed — GSTR-9 can only <i>report</i> it (Table 8), not claim it.</div>
     ${ids.map(card).join('')}
@@ -615,13 +677,36 @@ function step7(){
   return `<div class="card"><h2>7 · Export and finalize</h2>
     <p class="sub">Download the tables to copy into the portal (GST portal → Annual Return → GSTR-9 → Prepare online), or to give your accountant.</p>
     <div class="g9-row"><button class="btn primary" data-keep="1" onclick="exportExcel()">⬇ Excel (all tables + reconciliation)</button><button class="btn" data-keep="1" onclick="exportPdf()">⬇ PDF summary</button></div>
-    <div class="g9-note blue" style="margin-top:12px">The GST portal's offline-tool JSON is not produced: its file format could not be checked against a real export, and a wrong file is worse than none. Type the figures into the portal from the Excel or PDF.</div>
+    <h3 style="font-family:var(--display);margin:20px 0 6px">GSTR-9 file for the portal</h3>
+    <p class="sub">The same JSON GSTN's GSTR-9 Offline Tool makes. Upload it at GST portal → Annual Return → ${esc(G9.fy)} → GSTR-9 → <b>PREPARE OFFLINE</b> → Upload, then check the preview (<b>PREPARE ONLINE</b>) before filing. Tables 6A, 8A and the "paid" columns of 9 are not in it: the portal fills those from your returns.</p>
+    <div class="g9-row"><button class="btn primary" id="g9PortalBtn" onclick="exportPortalJson()">⬇ GSTR-9 JSON for the portal</button></div>
+    <div id="g9PortalChecks">${G9.portalChecks ? portalChecksHtml(G9.portalChecks) : ''}</div>
     <h3 style="font-family:var(--display);margin:20px 0 6px">Mark as final</h3>
     ${G9.final ? `<div class="g9-note green">Final since ${esc(stamp(G9.ret.finalizedAt))}. The return and its snapshot are locked.</div>`
       : `<p class="sub">Do this once you have filed GSTR-9 on the portal (it can't be revised after filing). It saves a locked copy of every table and locks this return.${bad ? ` <b style="color:var(--bad)">${bad} mismatch(es) are still open in step 5.</b>` : ''}</p>
          <button class="btn danger" onclick="markFinal()">Mark as Final</button>`}
     ${G9.snapshots.length ? `<h3 style="font-family:var(--display);margin:20px 0 6px">Saved snapshots</h3><ul style="padding-left:18px;font-size:13.5px">${G9.snapshots.map(s => `<li>${esc(stamp(s.createdAt) || s.id)} — <a href="#" data-keep="1" onclick="exportExcel('${esc(s.id)}');return false">Excel of this snapshot</a></li>`).join('')}</ul>` : ''}
     ${nav(6, 0)}</div>`;
+}
+function portalChecksHtml(c){
+  return (c.errors.length ? `<div class="g9-note red"><b>Not made — fix these first</b> (the portal would refuse them):<ul style="margin:6px 0 0;padding-left:18px">${c.errors.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : '')
+    + (c.warnings.length ? `<div class="g9-note"><b>Check:</b><ul style="margin:6px 0 0;padding-left:18px">${c.warnings.map(e => `<li>${esc(e)}</li>`).join('')}</ul></div>` : '')
+    + (c.done ? `<div class="g9-note green">Saved <b>${esc(c.done)}</b>.</div>` : '');
+}
+async function exportPortalJson(){
+  try{
+    const master = window.VTG9_MASTER || (G9.master = G9.master || await fetch('assets/gst-master.json', { cache: 'force-cache' }).then(r => r.json()));
+    const o = { year: G9.year, format: G9.format, gstin: G9.gstin, manual: G9.ret.manual, master, panTurnover: G9.res.turnover.pan };
+    const c = VTG9Portal.checkPortal(G9.res, o);
+    if(!c.errors.length){
+      const j = VTG9Portal.toPortalJson(G9.res, o), name = `${G9.gstin}_${VTG9Portal.fpOfYear(G9.year)}_R9_Output.json`;
+      const url = URL.createObjectURL(new Blob([JSON.stringify(j)], { type: 'application/json' }));
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      c.done = name; G9.lastPortalJson = j;
+    }
+    G9.portalChecks = c; $('g9PortalChecks').innerHTML = portalChecksHtml(c);
+  }catch(e){ msg('Could not make the GSTR-9 JSON: ' + (e.message || e), false); }
 }
 async function markFinal(){
   if(!confirm('Mark GSTR-9 for ' + G9.gstin + ' · ' + G9.year.label + ' as final?\n\nA locked copy of all tables is saved and this return can no longer be changed. Do this only after filing on the GST portal.')) return;

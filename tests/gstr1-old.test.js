@@ -25,7 +25,7 @@ test('config: FY 2017-18 to 2025-26, each with its own dates and the layout of i
   ['4G1', '5C1', '6A1', '6A2', '7A1', '7A2', '8H1'].forEach(c => assert.ok(!old.has(c), 'old layout has no ' + c));
   assert.ok(old.has('6M'), '6M was in the old form too');
   Object.entries(CFG.years).forEach(([fy, y]) => {
-    assert.equal(y.format, fy >= '2024-25' ? 'v2024' : 'v2017', fy);
+    assert.equal(y.format, fy >= '2024-25' ? 'v2024' : fy === '2023-24' ? 'v2023' : 'v2017', fy);
     assert.ok(y.timeBarredAfter > y.dueDate && y.itcCutoff && y.gstr1AmendCutoff && y.optionalNote, fy);
   });
   assert.deepEqual(pick(CFG.years['2020-21'], 'dueDate', 'timeBarredAfter', 'gstr9cNote'), ['2022-02-28', '2025-02-28', 'self-certified']);
