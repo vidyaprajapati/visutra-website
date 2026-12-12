@@ -83,7 +83,8 @@
     ndt: /^notedate|^noterefundvoucherdate|^debitnotecreditnotedate|^invoiceadvancereceiptdate/, ntty: /^notetype|^documenttype/, nsply: /^notesupplytype/, nval: /^notevalue|^noterefundvouchervalue/,
     urType: /^urtype/, expType: /^exporttype/, desc: /^description/, nil: /^nilratedsupplies/, expt: /^exempted/, ngst: /^nongstsupplies/,
     hsn: /^hsn$|^hsnsac$|^hsncode$/, uqc: /^uqc/, qty: /^totalquantity/, iamt: /^integratedtaxamount|^integratedtax$/, camt: /^centraltaxamount|^centraltax$/,
-    samt: /^stateuttaxamount|^stateuttax$/, csamt: /^cessamount|^cess$/
+    samt: /^stateuttaxamount|^stateuttax$/, csamt: /^cessamount|^cess$/,
+    etin: /^gstinofecommerceoperator|^ecommerceoperatorgstin/, suppval: /^netvalueofsupplies/, nature: /^natureofsupply/
   };
   function sheetRows(XLSX, ws, mustHave) {
     const grid = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: true });
@@ -192,8 +193,26 @@
       used.push(s + ' (' + rs.length + ')');
     });
     if (hsn.length) J.hsn = { data: hsn };
+    // Table 14: supplies through e-commerce operators (sheet "eco") — compared with the operators' TCS figures (check R5)
+    n = findSheet(wb, /^eco$/); rows = n && sheetRows(XLSX, wb.Sheets[n], ['etin', 'suppval']);
+    if (rows && rows.length) {
+      const clt = [], pay = [];
+      rows.forEach(x => { const e = String(x.etin || '').trim().toUpperCase(); if (!e) return;
+        (/9\s*\(?5/.test(String(x.nature)) ? pay : clt).push({ etin: e, suppval: r2(num(x.suppval)), igst: r2(num(x.iamt)), cgst: r2(num(x.camt)), sgst: r2(num(x.samt)), cess: r2(num(x.csamt)) }); });
+      if (clt.length || pay.length) { J.supeco = {}; if (clt.length) J.supeco.clttx = clt; if (pay.length) J.supeco.paytx = pay; used.push(n + ' (' + rows.length + ')'); }
+    }
+    // sheets this reader does not turn into figures: say so, so nothing is lost silently
+    const warn = [];
+    [['b2ba', 'b2b'], ['b2cla', 'b2cl'], ['b2csa', 'b2cs'], ['cdnra', 'cdnr'], ['cdnura', 'cdnur'], ['expa', 'exp'], ['ecoa', 'eco']].forEach(([a]) => {
+      const nn = findSheet(wb, new RegExp('^' + a + '$')), g = nn && XLSX.utils.sheet_to_json(wb.Sheets[nn], { header: 1, defval: '' }).slice(4).filter(r => r.some(c => String(c).trim() !== ''));
+      if (g && g.length) warn.push(`Sheet "${nn}" has ${g.length} amendment row(s) of earlier months. The template gives only the revised figures, so enter the change in GSTR-9 Table 4K/4L (or 10/11) in step 4.`);
+    });
+    ['at', 'atadj'].forEach(a => {
+      const nn = findSheet(wb, new RegExp('^' + a + '$')), g = nn && XLSX.utils.sheet_to_json(wb.Sheets[nn], { header: 1, defval: '' }).slice(4).filter(r => r.some(c => String(c).trim() !== ''));
+      if (g && g.length) warn.push(`Sheet "${nn}" has ${g.length} advance row(s). Enter advances on which tax was paid (net of adjustments) in GSTR-9 Table 4F in step 4.`);
+    });
     if (!used.length) throw new Error('no GSTR-1 sheets found (expected the offline-tool sheets b2b, b2cs, cdnr, exp, exemp, hsn …)');
-    J.__vt_sheets = used;
+    J.__vt_sheets = used; if (warn.length) J.__vt_warnings = warn;
     return J;
   }
 

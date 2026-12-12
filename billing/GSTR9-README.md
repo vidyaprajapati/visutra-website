@@ -97,6 +97,11 @@ Step 3 → A takes the filed GSTR-1 as:
 | PDF | GSTR-1 → View → Download PDF | Table totals only, shown in a form to check before saving; cross-checked with the PDF's "Total Liability" line |
 | Typed totals | "Type totals" | Totals (and optional HSN rows); "Edit" later |
 
+Checked against GSTR1_Excel_Workbook_Template V2.2 (sheet names, headers, Help Instruction, master lists):
+- Sheet "eco" (GSTR-1 Table 14, supplies through operators collecting TCS) is read; check R5 shows that figure next to the operator's TCS and flags a difference.
+- Amendment sheets (b2ba, b2cla, b2csa, cdnra, cdnura, expa, ecoa) and advances (at, atadj) are not turned into figures — the template gives only revised values — and the upload says so: enter them in step 4 (4K/4L, 10/11, 4F).
+- B2C Large limit (shared engine `gst-returns.js`, also used by Billing and GST Online Seller): inter-state B2C invoice above ₹1 lakh from the Aug 2024 return period, above ₹2.5 lakh before.
+
 Totals-only entries (PDF, typed) are compared with books in total only. A month with no books (before you used VISUTRA) shows "no books" in R1 instead of a mismatch.
 
 ## Test checklist (automated — `node --test tests/gstr9-*.test.js tests/gstr1-old*.test.js`)

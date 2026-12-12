@@ -116,7 +116,7 @@ function compute(){
   const filed = { gstr1: G9.uploads.filter(u => u.type === 'gstr1').map(u => ({ months: u.months, json: u.json, file: u.file })) };
   const twoB = G9.uploads.filter(u => u.type === 'gstr2b').map(u => ({ period: u.period, rows: u.rows || [] }));
   G9.res = VTG9.build({ year: G9.year, format: G9.format, months, gstin: G9.gstin, stateCode: st,
-    books: { gstr1, purchases: G9.purch, eco }, filed, gstr3b: G9.ret.gstr3b, twoB, tcs, manual: G9.ret.manual,
+    books: { gstr1, purchases: G9.purch, eco }, filed, gstr3b: G9.ret.gstr3b, twoB, tcs, manual: G9.ret.manual, ecoPan: Object.fromEntries(Object.entries(VTGst.ECO || {}).map(([k, v]) => [k, v.pan])),
     settings: { tolerance: G9.ret.settings.tolerance != null ? G9.ret.settings.tolerance : G9.year.tolerance, minorPct: G9.year.minorPct,
       otherPanTurnover: numIn(G9.ret.settings.otherPanTurnover), quarterly: !!G9.ret.settings.quarterly } });
   G9.tcsMerged = tcs;
@@ -417,6 +417,8 @@ async function uploadGstr1(input){
         j = VTG1Import.fromWorkbook(XLSX, wb, { gstin: G9.gstin, stateCode: G9.gstin.slice(0, 2), fp: fpOf(period) }); source = 'excel';
       } else { j = VTG1Import.fromJsonText(await readFile(f)); source = 'json'; }
       await saveGstr1(j, f.name, source); ok++;
+      (j.__vt_warnings || []).forEach(w => notes.push(`${f.name}: ${w}`));
+      if(source !== 'excel' && G9.ret && VTG9.gstr1Summary(j).amendments) notes.push(`${f.name}: has amendments of earlier months — enter the change in GSTR-9 Table 4K/4L (or 10/11) in step 4.`);
     }catch(e){ notes.push(`${f.name}: ${e.message || e}`); }
   }
   input.value = '';

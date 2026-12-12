@@ -81,6 +81,9 @@ test('offline-tool Excel: every sheet read, tax worked out from rate and place o
   assert.equal(s.exempt.T, 700);
   assert.deepEqual([s.hsn[0].hsn, s.hsn[0].uqc, s.hsn[0].qty], ['6307', 'NOS', 900]);
   assert.deepEqual([s.invoices.length, s.invoices[0].no, s.invoices[0].date], [2, 'OLD/010', '2024-05-03']);
+  assert.deepEqual(J.supeco.clttx[0], { etin: '09AAICA3918J1ZE', suppval: 50000, igst: 0, cgst: 1250, sgst: 1250, cess: 0 }, 'Table 14 (eco sheet)');
+  assert.deepEqual(s.eco14, { '09AAICA3918J1ZE': 50000 });
+  assert.equal(J.__vt_warnings.length, 1); assert.match(J.__vt_warnings[0], /"b2ba" has 1 amendment row.*Table 4K\/4L/);
   assert.throws(() => I.fromWorkbook(XLSX, { SheetNames: ['Sheet1'], Sheets: { Sheet1: XLSX.utils.aoa_to_sheet([['a']]) } }, {}), /no GSTR-1 sheets/);
 });
 
@@ -132,4 +135,26 @@ test('old layout: FY 2022-23 Part II/III use the old formulas', () => {
   assert.ok(!res.values['6A1'] || !res.values['6A1'].T);
   const codes = res.tables.flatMap(t => t.rows.map(r => r.code));
   assert.ok(!codes.includes('6A2') && codes.includes('6J'));
+});
+
+test('B2C Large: inter-state invoice above ₹2.5 lakh up to Jul 2024, above ₹1 lakh from Aug 2024 (GSTR-1 template V2.2)', () => {
+  require('../billing/assets/gst-returns.js'); const VTGst = globalThis.VTGst;
+  const inv = date => ({ invoiceNo: 'X-' + date, date, customer: { name: 'Buyer', stateCode: '27', state: 'Maharashtra' }, sameState: false,
+    items: [{ name: 'Cover', hsn: '63079090', unit: 'NOS', qty: 150, rate: 1000, gstRate: 5, taxable: 150000 }], subtotal: 150000, igst: 7500, cgst: 0, sgst: 0, grandTotal: 157500 });
+  const jul = VTGst.buildGstr1(VTGst.docsFromBillingInvoices([inv('2024-07-20')]), { gstin: O.GSTIN, stateCode: '09', period: '2024-07' }).json;
+  const aug = VTGst.buildGstr1(VTGst.docsFromBillingInvoices([inv('2024-08-05')]), { gstin: O.GSTIN, stateCode: '09', period: '2024-08' }).json;
+  assert.ok(!jul.b2cl && jul.b2cs.length, '₹1.575 lakh in Jul 2024 → B2CS');
+  assert.equal(aug.b2cl[0].inv[0].val, 157500, 'the same invoice in Aug 2024 → B2CL');
+});
+
+test('R5 shows what you declared in GSTR-1 Table 14 and flags it when the operator reported otherwise', () => {
+  const year = CFG.years['2025-26'], fmt = CFG.formats.v2024;
+  const filed = { gstin: O.GSTIN, fp: '052025', b2cs: [{ sply_ty: 'INTRA', pos: '09', typ: 'E', rt: 5, txval: 40000, camt: 1000, samt: 1000 }],
+    supeco: { clttx: [{ etin: '09AAICA3918J1ZE', suppval: 40000, igst: 0, cgst: 1000, sgst: 1000, cess: 0 }] } };
+  const res = G.build({ year, format: fmt, gstin: O.GSTIN, stateCode: '09', settings: {}, ecoPan: { AMAZON: 'AAICA3918J' },
+    books: { gstr1: {}, purchases: [], eco: { AMAZON: { '2025-05': 40000 } } }, tcs: { AMAZON: { '2025-05': { net: 30000 } } },
+    filed: { gstr1: [{ months: ['2025-05'], json: filed }] } });
+  const r = res.recon.checks.R5.rows[0];
+  assert.equal(r.t14, 40000); assert.match(r.note, /GSTR-1 Table 14: ₹40,000/);
+  assert.ok(res.mismatches.some(i => i.check === 'R5' && /declared ₹40,000 in GSTR-1 Table 14, the operator reported ₹30,000/.test(i.detail)));
 });

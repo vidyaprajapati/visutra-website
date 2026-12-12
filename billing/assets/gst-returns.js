@@ -122,7 +122,9 @@
   }
 
   function buildGstr1(allDocs, opts) {
-    opts = Object.assign({ b2clLimit: 100000, ecoOperators: [] }, opts || {});
+    opts = Object.assign({ ecoOperators: [] }, opts || {});
+    // B2C Large (Table 5): inter-state B2C invoice above ₹1 lakh from the Aug 2024 return period, above ₹2.5 lakh before (GSTR-1 template V2.2)
+    const b2clLimitOf = d => opts.b2clLimit != null ? opts.b2clLimit : (String(d.date || '') < '2024-08-01' ? 250000 : 100000);
     const docs = allDocs.filter(d => !d.cancelled);
     const b2bByCtin = {}, b2clByPos = {}, b2cs = {}, nil = {}, hsnB2B = {}, hsnB2C = {}, eco = {};
     const rows = { b2b: [], b2cl: [], b2cs: [], hsnB2B: [], hsnB2C: [], docs: [], exemp: [] };
@@ -165,7 +167,7 @@
             inum: String(d.no), idt: ddmmyyyy(d.date), val: invVal, pos, rchrg: d.rchrg ? 'Y' : 'N', inv_typ: 'R', itms
           }, d.etin ? { etin: d.etin } : {}));
           taxedRates.forEach(rt => rows.b2b.push([ctin, d.name || '', String(d.no), ddMonyyyy(d.date), invVal, posLabel(pos), d.rchrg ? 'Y' : 'N', '', 'Regular B2B', d.etin || '', rt, r2(byRate[rt].txval), r2(byRate[rt].cess)]));
-        } else if (inter && invVal > opts.b2clLimit) {   // Table 5
+        } else if (inter && invVal > b2clLimitOf(d)) {   // Table 5
           (b2clByPos[pos] = b2clByPos[pos] || []).push(Object.assign({
             inum: String(d.no), idt: ddmmyyyy(d.date), val: invVal,
             itms: itms.map(x => ({ num: x.num, itm_det: { txval: x.itm_det.txval, rt: x.itm_det.rt, iamt: x.itm_det.iamt || 0, csamt: x.itm_det.csamt } }))

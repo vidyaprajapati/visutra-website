@@ -102,6 +102,9 @@
     (J.cdnr || []).forEach(s => (s.nt || []).forEach(nt => note(nt, nt.inv_typ)));
     (J.cdnur || []).forEach(nt => note(nt, nt.typ));
     ['b2ba', 'b2cla', 'b2csa', 'cdnra', 'cdnura', 'expa'].forEach(k => { if ((J[k] || []).length) B.amendments += J[k].length; });
+    // Table 14 (from Oct 2022): supplies through e-commerce operators who collect TCS — net value per operator GSTIN
+    B.eco14 = {};
+    (((J.supeco || {}).clttx) || []).forEach(x => { const e = String(x.etin || '').toUpperCase(); if (e) B.eco14[e] = r2((B.eco14[e] || 0) + num(x.suppval)); });
     const hsnLists = J.hsn ? [].concat(J.hsn.data || [], J.hsn.hsn_b2b || [], J.hsn.hsn_b2c || []) : [];
     B.hsn = hsnLists.map(h => ({ hsn: String(h.hsn_sc || '').trim(), desc: h.desc || '', uqc: h.uqc || 'OTH', rt: num(h.rt), qty: num(h.qty),
       T: num(h.txval), I: num(h.iamt), C: num(h.camt), S: num(h.samt), Ce: num(h.csamt) }));
@@ -115,8 +118,9 @@
   function sumSummaries(list) {
     const S = gstr1Summary({});
     list.forEach(b => {
-      Object.keys(S).forEach(k => { if (S[k] && typeof S[k] === 'object' && !Array.isArray(S[k])) add(S[k], b[k]); });
+      Object.keys(S).forEach(k => { if (k !== 'eco14' && S[k] && typeof S[k] === 'object' && !Array.isArray(S[k])) add(S[k], b[k]); });
       S.invoices = S.invoices.concat(b.invoices); S.hsn = S.hsn.concat(b.hsn); S.amendments += b.amendments; if (b.noDetail) S.noDetail = true;
+      Object.keys(b.eco14 || {}).forEach(e => { S.eco14[e] = r2((S.eco14[e] || 0) + b.eco14[e]); });
     });
     Object.keys(S).forEach(k => { if (S[k] && typeof S[k] === 'object' && !Array.isArray(S[k])) S[k] = round(S[k]); });
     return S;
@@ -282,7 +286,7 @@
       : { level: 'optional', text: 'GSTR-9 is optional for you (' + (year.optionalNote || '') + ').' };
 
     // --- reconciliation ---
-    const recon = reconcile({ months, year, settings, today, bookSum, filedList, filedMonth, g3, has3b, BI, twoBRows, twoBIn, t9, val, hsnOut,
+    const recon = reconcile({ months, year, settings, today, bookSum, filedList, filedMonth, g3, has3b, BI, twoBRows, twoBIn, t9, val, hsnOut, ecoPan: ctx.ecoPan || {},
       eco: (ctx.books && ctx.books.eco) || {}, tcs: ctx.tcs || {}, O, manual });
 
     return { tables, values: val, t9, t14, hsnOut, hsnIn, turnover: { gstin: gstinTurnover, pan: panTurnover }, applicability, recon,
@@ -427,7 +431,16 @@
       const b = cands.reduce((best, c) => best == null || (c != null && Math.abs(c - num(a)) < Math.abs(best - num(a))) ? c : best, null);
       const used = hasNet ? null : pcts[cands.indexOf(b)];
       const s = status(a == null ? 0 : a, b, settings);
-      r5rows.push({ period: monthLabel(m), op: eco, a: r2(a || 0), b, status: s, note: b == null ? 'TCS figure not entered' : !hasNet ? 'implied from TCS ÷ ' + used + '%' + (pcts.length > 1 ? ' (rate changed this month)' : '') : '' });
+      // what you declared for this operator in the filed GSTR-1 Table 14 (one month's return only)
+      const f = filedMonth[m], pan = (x.ecoPan || {})[eco];
+      let t14 = null;
+      if (f && f.months.length === 1 && pan) Object.keys(f.sum.eco14 || {}).forEach(e => { if (e.slice(2, 12) === pan) t14 = r2((t14 || 0) + f.sum.eco14[e]); });
+      let note = b == null ? 'TCS figure not entered' : !hasNet ? 'implied from TCS ÷ ' + used + '%' + (pcts.length > 1 ? ' (rate changed this month)' : '') : '';
+      if (t14 != null) note = (note ? note + ' · ' : '') + 'GSTR-1 Table 14: ' + rs(t14);
+      r5rows.push({ period: monthLabel(m), op: eco, a: r2(a || 0), b, t14, status: s, note });
+      if (t14 != null && b != null && status(t14, b, settings) === 'bad') issue('R5', monthLabel(m), eco + ' · Table 14', `${eco}: you declared ${rs(t14)} in GSTR-1 Table 14, the operator reported ${rs(b)}.`,
+        'Table 14 typed from a different report, or the operator counted returns/cancellations differently.',
+        'Correct Table 14 in a later GSTR-1 (Table 14A) if yours was wrong; if the operator\'s figure is wrong, ask them to amend their GSTR-8.', 'minor');
       if (s === 'bad') issue('R5', monthLabel(m), eco, `${eco}: your imported sales ${rs(r2(a || 0))}, operator reported ${rs(b)} for TCS.`,
         'A report not imported (or imported twice), returns/cancellations counted in a different month, or the operator reported late.',
         'Check that month\'s imports in GST Online Seller. TCS is not a tax liability — only claim the TCS credit the operator actually deposited.');

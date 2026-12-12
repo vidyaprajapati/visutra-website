@@ -38,6 +38,10 @@ function workbookMay(XLSX) {
     ['B2CL', 'CN/02', '28-May-24', 'C', '27-Maharashtra', 10500, '', 5, 10000, 0]]);
   sh('exemp', ['Description', 'Nil Rated Supplies', 'Exempted(other than nil rated/non GST supply)', 'Non-GST Supplies'], [
     ['Intra-State supplies to unregistered persons', 0, 700, 0], ['Inter-State supplies to registered persons', 0, 0, 0]]);
+  sh('eco', ['Nature of Supply', 'GSTIN of E-Commerce Operator', 'E-Commerce Operator Name', 'Net value of supplies', 'Integrated tax', 'Central tax', 'State/UT tax', 'Cess'], [
+    ['Liable to collect tax u/s 52(TCS)', '09AAICA3918J1ZE', 'Amazon', 50000, 0, 1250, 1250, 0]]);
+  sh('b2ba', ['GSTIN/UIN of Recipient', 'Receiver Name', 'Original Invoice Number', 'Original Invoice date', 'Revised Invoice Number', 'Revised Invoice date', 'Invoice Value', 'Place Of Supply', 'Reverse Charge', 'Applicable % of Tax Rate', 'Invoice Type', 'E-Commerce GSTIN', 'Rate', 'Taxable Value', 'Cess Amount'], [
+    ['09AABCK1234L1Z9', 'Kapda Mill', 'OLD/002', '09-Apr-24', 'OLD/002', '09-Apr-24', 5460, '09-Uttar Pradesh', 'N', '', 'Regular B2B', '', 5, 5200, 0]]);
   sh('hsn', ['HSN', 'Description', 'UQC', 'Total Quantity', 'Total Value', 'Rate', 'Taxable Value', 'Integrated Tax Amount', 'Central Tax Amount', 'State/UT Tax Amount', 'Cess Amount'], [
     ['6307', 'Covers', 'NOS-NUMBERS', 900, 0, 5, 359000, 15000, 1000, 1000, 0]]);
   return wb;
