@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/app-icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/app-icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Annual Return (GSTR-9) | VISUTRA Billing</title>
+<meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.bunny.net/css2?family=Bricolage+Grotesque:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/billing.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#FF5A00">
+<script src="/pwa.js" defer></script>
+<style>
+  .g9-note{background:#FFF7ED;border:1px solid #F2C894;border-radius:12px;padding:10px 14px;font-size:13.5px;margin:10px 0 0}
+  .g9-note.blue{background:#F4F8FF;border-color:#C9D8F2}
+  .g9-note.red{background:#FDECE8;border-color:#F3B4A8}
+  .g9-note.green{background:#E7F6EC;border-color:#A8DDB9}
+  .g9-steps{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 14px;padding:0;list-style:none}
+  .g9-steps button{display:flex;align-items:center;gap:8px;border:1.5px solid var(--thread);background:#fff;border-radius:999px;padding:7px 13px 7px 7px;font:600 13px var(--body);color:var(--ink);cursor:pointer}
+  .g9-steps button b{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#EFE8DB;font-size:12px}
+  .g9-steps button.on{border-color:var(--paprika);background:#FFF4EC}
+  .g9-steps button.on b{background:var(--paprika);color:#fff}
+  .g9-steps button.done b{background:#15803D;color:#fff}
+  .g9-steps button.warn b{background:#D97706;color:#fff}
+  .g9-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:10px 0}
+  .g9-kpi{border:1px solid var(--thread);border-radius:12px;padding:10px 12px;background:#fff}
+  .g9-kpi span{display:block;font-size:11.5px;color:var(--muted)}
+  .g9-kpi b{display:block;font-size:17px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .g9-tbl{width:100%;border-collapse:collapse;font-size:13px}
+  .g9-tbl th,.g9-tbl td{border-bottom:1px solid #EFE7D9;padding:6px 8px;text-align:right;vertical-align:top}
+  .g9-tbl th{background:var(--head-bg,#FAF6EF);font-weight:600;font-size:12px;position:sticky;top:0}
+  .g9-tbl td:first-child,.g9-tbl th:first-child{text-align:left;white-space:nowrap}
+  .g9-tbl td{white-space:nowrap}
+  .g9-tbl td .sub{white-space:nowrap}
+  .g9-tbl td.lbl,.g9-tbl th.lbl{text-align:left;min-width:240px}
+  .g9-tbl td.lbl{white-space:normal}
+  .g9-tbl tr.sum td{font-weight:700;background:#FBF7F1}
+  .g9-tbl input{width:100%;min-width:84px;text-align:right;padding:5px 7px;border:1.5px solid var(--thread);border-radius:8px;font:13px var(--body);background:#fff}
+  .g9-tbl input:focus{outline:none;border-color:var(--paprika)}
+  .g9-tbl input[disabled]{background:#F6F2EA;color:#6F665A}
+  .g9-scroll{overflow-x:auto;border:1px solid var(--thread);border-radius:12px;background:#fff;max-height:70vh}
+  .g9-help{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;border-radius:50%;background:#EFE8DB;color:#6F665A;font-size:11px;font-weight:700;cursor:help;margin-left:4px;border:0;vertical-align:1px}
+  .g9-helptext{display:none;font-size:12px;color:#6F665A;margin-top:3px;font-weight:400}
+  .g9-helptext.on{display:block}
+  .g9-src{font-size:10px;font-family:var(--mono);text-transform:uppercase;color:#8A8171;margin-left:4px}
+  .g9-issue{border:1px solid var(--thread);border-radius:10px;padding:9px 12px;margin:6px 0;background:#fff;font-size:13.5px}
+  .g9-issue .act{color:#1D4ED8;margin-top:3px}
+  .g9-issue .cause{color:#6F665A;margin-top:3px}
+  details.g9-m{border:1px solid var(--thread);border-radius:12px;margin:8px 0;background:#fff}
+  details.g9-m>summary{cursor:pointer;padding:10px 14px;font-weight:600;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  details.g9-m>div{padding:0 14px 14px}
+  .g9-drop{border:2px dashed var(--thread);border-radius:14px;padding:16px;text-align:center;background:#FFFDF8}
+  .g9-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+  .g9-row .field{margin:0}
+  .g9-final input,.g9-final select,.g9-final textarea{pointer-events:none}
+  @media(max-width:700px){.g9-tbl td.lbl,.g9-tbl th.lbl{min-width:180px}.g9-kpi b{font-size:15px}.g9-kpis{grid-template-columns:1fr 1fr}.g9-steps button{padding:6px 10px 6px 6px;font-size:12.5px}}
+</style>
+<script src="/info-toggle.js" defer></script>
+</head>
+<body data-side-menu="seller" data-side-active="gstr9">
+<div class="topbar">
+  <a class="brand" href="../index.html"><img src="../assets/logo-360.png" alt="VISUTRA"><b id="topbarTitle">Annual Return (GSTR-9)</b></a>
+  <div class="topbar-right"><div id="userMenuMount"></div></div>
+</div>
+<div class="shell">
+  <div class="main">
+    <div class="card">
+      <h2>Annual Return (GSTR-9) — data preparation</h2>
+      <p class="sub">Builds every GSTR-9 table from your invoices, marketplace imports and purchases, checks them against the returns you filed, and gives you a table-wise summary to copy into the GST portal.</p>
+      <div class="g9-note red" id="g9Disclaimer"><b>This tool prepares data only. File GSTR-9 on gst.gov.in.</b></div>
+      <div id="g9Banner"></div>
+    </div>
+
+    <ol class="g9-steps" id="g9Steps" aria-label="Steps"></ol>
+    <div id="g9Body"><div class="card"><p class="sub" style="margin:0">Loading…</p></div></div>
+    <p class="msg" id="g9Msg" role="status"></p>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="assets/vt-firebase-compat.js"></script>
+<script src="assets/firebase-config.js"></script>
+<script src="assets/user-menu.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<script src="assets/gst-returns.js"></script>
+<script src="assets/gstr9-engine.js"></script>
+<script src="assets/gstr9-page.js"></script>
+<script src="assets/android-download.js"></script>
+</body>
+</html>

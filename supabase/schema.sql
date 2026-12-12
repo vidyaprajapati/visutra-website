@@ -380,6 +380,19 @@ begin
       if sub = 'gstPeriods' and tg_op in ('UPDATE', 'DELETE') and o->>'status' = 'FILED' then
         raise exception 'VT_LOCKED: % is marked as filed — it can''t be re-opened.', public.vt_month_label(split_part(old.path, '/', 4));
       end if;
+      -- GSTR-9 (annual return): "Mark as Final" locks the return, its uploads and its snapshot for good
+      if sub = 'gstr9Snapshots' and tg_op in ('UPDATE', 'DELETE') then
+        raise exception 'VT_LOCKED: a final GSTR-9 snapshot can''t be changed or deleted.';
+      end if;
+      if sub = 'gstr9' and tg_op in ('UPDATE', 'DELETE') and o->>'status' = 'FINAL' then
+        raise exception 'VT_LOCKED: this GSTR-9 is marked as final — it can''t be changed.';
+      end if;
+      if sub = 'gstr9Uploads' and exists (
+           select 1 from public.docs d
+            where d.path = 'users/' || owner_uid || '/gstr9/' || coalesce(n->>'gstin', o->>'gstin') || '_' || coalesce(n->>'fy', o->>'fy')
+              and d.data->>'status' = 'FINAL') then
+        raise exception 'VT_LOCKED: this GSTR-9 is marked as final — its files can''t be changed.';
+      end if;
       if sub in ('invoices', 'purchases') and tg_op = 'UPDATE'
          and coalesce(o->>'deleted', 'false') is distinct from coalesce(n->>'deleted', 'false') then
         lk := public.vt_period_lock(owner_uid, o->>'date');

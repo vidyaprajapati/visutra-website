@@ -233,6 +233,7 @@ const VT_SELLER_NAV = [
   { key: 'price-setup', href: 'price-setup.html?side=seller', label: 'Marketplace Price Setup' },
   { section: 'GST Filing' },
   { key: 'gstr1', href: 'app.html#gstr1', label: 'GSTR-1 Filing (Sales &amp; Purchases)' },
+  { key: 'gstr9', href: 'gstr9.html', label: 'Annual Return (GSTR-9)' },
   { section: 'Profile' },
   { key: 'profile', href: 'app.html#profile', label: 'Business Profile' },
   { key: 'trash', href: 'app.html#trash', label: 'Recycle Bin' }
