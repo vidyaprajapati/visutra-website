@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../billing/assets/vt-firebase-compat.js"></script>
+<script src="../billing/assets/firebase-config.js"></script>
+<script src="../billing/assets/user-menu.js"></script>
+<script src="assets/auth-guard.js"></script>
+<meta charset="UTF-8">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/app-icons/favicon-32.png" type="image/png" sizes="32x32">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="/assets/app-icons/apple-touch-icon.png">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Free PDF Tools — Merge, Split, Compress, Sign, OCR, Protect | VISUTRA</title>
+<meta name="description" content="24 free PDF tools that run in your browser: merge, split, compress, edit, sign, convert, images to PDF, PDF to images, protect, unlock, rotate, remove or rearrange pages, OCR, watermark, page numbers, compare and redact. Your files never leave your device.">
+<link rel="canonical" href="https://visutra.in/tools/pdf-tools.html">
+<meta property="og:type" content="website"><meta property="og:site_name" content="VISUTRA">
+<meta property="og:title" content="Free PDF Tools — VISUTRA">
+<meta property="og:description" content="Merge, split, compress, sign, convert, protect and OCR PDFs in your browser. Files never leave your device.">
+<meta property="og:url" content="https://visutra.in/tools/pdf-tools.html">
+<meta property="og:image" content="https://visutra.in/assets/og-visutra.jpg">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#FF5A00">
+<script src="/pwa.js" defer></script>
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link href="https://fonts.bunny.net/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+ {"@type":"Question","name":"Are my PDF files uploaded anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. Every tool works inside your browser on your own device. Your files are not sent to VISUTRA or anyone else."}},
+ {"@type":"Question","name":"How do I merge PDF files?","acceptedAnswer":{"@type":"Answer","text":"Open Merge PDF, add your PDFs (and images if you like), put them in order and press Merge. The joined PDF downloads at once."}},
+ {"@type":"Question","name":"How do I reduce a PDF's size?","acceptedAnswer":{"@type":"Answer","text":"Open Compress PDF and pick a level. Recommended re-saves the photos inside smaller and keeps text sharp and selectable; Strong turns pages into pictures for the smallest file."}},
+ {"@type":"Question","name":"How do I put a password on a PDF?","acceptedAnswer":{"@type":"Answer","text":"Open Protect PDF, type a password twice, choose whether printing and copying are allowed, and press Protect. The PDF then asks for the password every time it is opened."}},
+ {"@type":"Question","name":"Can I make a scanned PDF searchable?","acceptedAnswer":{"@type":"Answer","text":"Yes. PDF OCR reads the text on scanned pages (English and Hindi) and adds an invisible text layer, so you can search and copy it. You also get the text as a .txt file."}}
+]}
+</script>
+<style>
+:root{--ink:#172436;--ink-soft:#3B4A5E;--paper:#EFF1EA;--paper-2:#E4E7DD;--card:#FCFCF9;--teal:#0E7C6B;--teal-dark:#0A5C4F;--stamp:#C1401F;--line:#C9CDBF;
+  --blue:#1D4ED8;--green:#15803D;--red:#B91C1C;--font-display:'Space Grotesk',sans-serif;--font-body:'Inter',sans-serif;--font-mono:'IBM Plex Mono',monospace}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--font-body);-webkit-font-smoothing:antialiased}
+a{color:var(--teal-dark)}
+[hidden]{display:none!important}
+.pt-app{max-width:1180px;margin:0 auto;padding:0 16px 60px}
+.pt-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 0 14px;border-bottom:2px solid var(--ink);flex-wrap:wrap}
+.pt-top nav{display:flex;gap:16px;font-family:var(--font-mono);font-size:12px;text-transform:uppercase;letter-spacing:.04em;flex-wrap:wrap}
+.pt-top nav a{color:var(--ink-soft);text-decoration:none}.pt-top nav a:hover{color:var(--ink)}
+.pt-hero{padding:28px 0 8px}
+.pt-eyebrow{font-family:var(--font-mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-dark);margin-bottom:10px}
+.pt-hero h1{font-family:var(--font-display);font-size:clamp(28px,5vw,44px);line-height:1.05;margin:0 0 10px;letter-spacing:-.02em}
+.pt-hero p{color:var(--ink-soft);line-height:1.6;max-width:680px;margin:0}
+.pt-private{display:inline-flex;gap:8px;align-items:center;margin-top:14px;padding:7px 12px;border:1.5px solid var(--teal);border-radius:20px;font-size:13px;color:var(--teal-dark);background:#fff}
+.pt-search{margin:20px 0 4px;max-width:420px}
+.pt-search input{width:100%;font:500 15px var(--font-body);padding:11px 14px;border:1.5px solid var(--line);border-radius:8px;background:#fff}
+.pt-search input:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(14,124,107,.15)}
+.pt-group{margin-top:26px}
+.pt-group h2{font-family:var(--font-mono);font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-soft);margin:0 0 10px;font-weight:500}
+.pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.pt-card{display:flex;flex-direction:column;gap:8px;padding:16px 14px;background:var(--card);border:1.5px solid var(--ink);border-radius:8px;text-decoration:none;color:var(--ink);transition:transform .12s,box-shadow .12s;min-height:118px}
+.pt-card:hover,.pt-card:focus-visible{transform:translateY(-2px);box-shadow:3px 3px 0 var(--ink);outline:none}
+.pt-card svg{width:34px;height:34px;color:var(--teal-dark)}
+.pt-card b{font-family:var(--font-display);font-size:16px;font-weight:600}
+.pt-card span{font-size:12.5px;color:var(--ink-soft);line-height:1.4}
+/* workspace */
+.pt-work{margin-top:22px;background:var(--card);border:1.5px solid var(--ink);border-radius:8px;padding:20px}
+.pt-back{all:unset;cursor:pointer;font-family:var(--font-mono);font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-soft)}
+.pt-back:hover{color:var(--ink)}
+.pt-work h2{font-family:var(--font-display);font-size:28px;margin:10px 0 4px;display:flex;align-items:center;gap:10px}
+.pt-work h2 svg{width:32px;height:32px;color:var(--teal-dark)}
+.pt-sub{color:var(--ink-soft);font-size:14px;line-height:1.55;margin:0 0 14px}
+.pt-drop{display:block;border:2px dashed var(--line);border-radius:10px;padding:26px 16px;text-align:center;background:#fff;cursor:pointer;transition:border-color .15s,background .15s}
+.pt-drop.over{border-color:var(--teal);background:#F1FAF7}
+.pt-drop b{font-family:var(--font-display);font-size:17px}
+.pt-drop p{margin:6px 0 0;color:var(--ink-soft);font-size:13px}
+.pt-drop input{display:none}
+.pt-files{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pt-files li{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#fff;border:1px solid var(--line);border-radius:6px;font-size:13.5px}
+.pt-files li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt-files li .sz{color:var(--ink-soft);font-family:var(--font-mono);font-size:11.5px}
+.pt-ibtn{all:unset;cursor:pointer;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:5px;border:1px solid var(--line);background:#fff;font-size:14px}
+.pt-ibtn:hover{background:var(--paper-2)}.pt-ibtn:focus-visible{outline:2px solid var(--teal)}
+.pt-opts{display:flex;flex-wrap:wrap;gap:12px 16px;margin:16px 0 0;align-items:flex-end}
+.pt-f{display:flex;flex-direction:column;gap:5px;min-width:150px}
+.pt-f.wide{flex:1;min-width:240px}
+.pt-f label,.pt-f .lb{font-family:var(--font-mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink-soft)}
+.pt-f input[type=text],.pt-f input[type=password],.pt-f input[type=number],.pt-f select,.pt-f textarea{font:500 14.5px var(--font-body);padding:9px 11px;border:1.5px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);width:100%}
+.pt-f textarea{min-height:160px;line-height:1.5}
+.pt-f input:focus,.pt-f select:focus,.pt-f textarea:focus{outline:none;border-color:var(--teal);box-shadow:0 0 0 3px rgba(14,124,107,.15)}
+.pt-f input[type=color]{width:54px;height:38px;border:1.5px solid var(--line);border-radius:6px;padding:2px;background:#fff}
+.pt-check{display:flex;gap:7px;align-items:center;font-size:14px}
+.pt-seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.pt-seg button{all:unset;cursor:pointer;padding:8px 12px;font-size:13px;font-weight:500}
+.pt-seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.pt-seg button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
+.pt-btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 20px;border-radius:6px;background:var(--ink);color:#fff;font-family:var(--font-mono);font-size:13px;text-transform:uppercase;letter-spacing:.04em}
+.pt-btn:hover{background:var(--teal-dark)}.pt-btn:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.pt-btn.ghost{background:#fff;color:var(--ink);border:1.5px solid var(--ink)}.pt-btn.ghost:hover{background:var(--paper-2)}
+.pt-btn.small{padding:7px 11px;font-size:11.5px}
+.pt-btn[disabled]{opacity:.45;cursor:not-allowed}
+.pt-run{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:18px}
+.pt-msg{font-size:14px;margin:12px 0 0;min-height:1.2em;line-height:1.5}
+.pt-msg.info{color:var(--blue)}.pt-msg.ok{color:var(--green)}.pt-msg.err{color:var(--red)}
+.pt-progress{height:8px;background:var(--paper-2);border-radius:6px;overflow:hidden;margin-top:10px}.pt-progress>div{height:100%;width:0;background:var(--teal);transition:width .2s}
+.pt-result{margin-top:16px;padding:14px;border:1.5px solid var(--teal);border-radius:8px;background:#F1FAF7;display:flex;flex-direction:column;gap:10px}
+.pt-result .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pt-note{font-size:12.5px;color:var(--ink-soft);line-height:1.5;margin:10px 0 0}
+.pt-warn{font-size:13px;line-height:1.5;margin:10px 0 0;padding:8px 10px;border-left:3px solid var(--stamp);background:#FFF6F2}
+/* page thumbnails */
+.pt-thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px;margin-top:14px}
+.pt-th{position:relative;background:#fff;border:2px solid var(--line);border-radius:6px;padding:6px 6px 24px;cursor:pointer;user-select:none;touch-action:manipulation}
+.pt-th canvas{width:100%;height:auto;display:block;transition:transform .2s;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.pt-th .n{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-family:var(--font-mono);font-size:11px;color:var(--ink-soft)}
+.pt-th.sel{border-color:var(--teal);background:#EAF7F3}
+.pt-th.del{border-color:var(--red);background:#FDF0EE}
+.pt-th.del canvas{opacity:.35}
+.pt-th .badge{position:absolute;top:4px;right:4px;font-size:12px;font-weight:700;border-radius:10px;padding:1px 7px;background:var(--ink);color:#fff}
+.pt-th.dragging{opacity:.4}.pt-th.over{outline:2px dashed var(--teal);outline-offset:2px}
+.pt-th .mv{position:absolute;bottom:2px;display:flex;gap:2px}.pt-th .mv.l{left:4px}.pt-th .mv.r{right:4px}
+.pt-th .mv button{all:unset;cursor:pointer;font-size:12px;padding:0 5px;border-radius:4px;background:var(--paper-2)}
+/* page viewer (edit / sign / redact) */
+.pt-viewer{margin-top:14px}
+.pt-vbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+.pt-stage{position:relative;display:inline-block;max-width:100%;border:1.5px solid var(--ink);background:#fff;touch-action:none}
+.pt-stage canvas{display:block;max-width:100%;height:auto}
+.pt-item{position:absolute;border:1.5px dashed var(--teal);background:rgba(14,124,107,.06);cursor:move;touch-action:none}
+.pt-item.redact{background:rgba(0,0,0,.85);border-color:#000}
+.pt-item.rect{background:rgba(255,255,255,.92);border-color:#999}
+.pt-item img{width:100%;height:100%;display:block;pointer-events:none}
+.pt-item .tx{white-space:pre;pointer-events:none;line-height:1.2}
+.pt-item .x{position:absolute;top:-11px;right:-11px;width:22px;height:22px;border-radius:50%;background:var(--red);color:#fff;font-size:13px;line-height:22px;text-align:center;cursor:pointer}
+.pt-item .rs{position:absolute;right:-7px;bottom:-7px;width:14px;height:14px;background:var(--teal);border-radius:3px;cursor:nwse-resize}
+.pt-pad{border:1.5px solid var(--ink);border-radius:6px;background:#fff;touch-action:none;max-width:100%}
+.pt-diff{margin-top:12px;font-size:14px;line-height:1.7;background:#fff;border:1px solid var(--line);border-radius:6px;padding:12px;max-height:520px;overflow:auto}
+.pt-diff ins{background:#DCFCE7;color:#14532D;text-decoration:none;padding:0 2px;border-radius:3px}
+.pt-diff del{background:#FEE2E2;color:#7F1D1D;padding:0 2px;border-radius:3px}
+.pt-diff h4{margin:12px 0 4px;font-family:var(--font-mono);font-size:12px;text-transform:uppercase;color:var(--ink-soft)}
+.pt-faq{margin:40px 0 0}.pt-faq h2{font-family:var(--font-display);font-size:22px}
+.pt-faq details{border-top:1px solid var(--line);padding:12px 0}.pt-faq summary{cursor:pointer;font-weight:600;font-size:15.5px}
+.pt-faq p{color:var(--ink-soft);line-height:1.6;margin:8px 0 0}
+.pt-foot{margin-top:40px;padding-top:16px;border-top:1.5px solid var(--ink);font-family:var(--font-mono);font-size:11px;color:var(--ink-soft);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media (max-width:600px){.pt-work{padding:14px}.pt-grid{grid-template-columns:repeat(2,1fr)}.pt-card{min-height:104px;padding:12px}.pt-card span{display:none}.pt-thumbs{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="pt-app">
+  <header class="pt-top">
+    <a href="../index.html" style="display:flex;align-items:center;line-height:0"><img src="../assets/logo-360.png" alt="VISUTRA" style="height:28px;width:auto"></a>
+    <nav aria-label="Tools"><a href="tools-home.html">All tools</a><a href="label-cropper.html">Label Cropper</a><a href="gst-seller.html">GST Return Tool</a><a href="pincode-ifsc.html">Pincode &amp; IFSC</a></nav>
+  </header>
+
+  <section class="pt-hero" id="ptHome">
+    <div class="pt-eyebrow">Free tools · 24 PDF tools</div>
+    <h1>PDF Tools</h1>
+    <p>Merge, split, compress, edit, sign, convert, protect and OCR your PDFs — free, without installing anything.</p>
+    <div class="pt-private"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Your files never leave your device — everything runs in your browser.</div>
+    <div class="pt-search"><input type="search" id="ptSearch" placeholder="Find a tool — e.g. merge, sign, compress" aria-label="Find a PDF tool"></div>
+    <div id="ptGroups">
+      <section class="pt-group"><h2>Organise</h2><div class="pt-grid">
+        <a class="pt-card" href="#merge" data-tool="merge"><i data-icon="merge"></i><b>Merge PDF</b><span>Join PDFs and images into one file</span></a>
+        <a class="pt-card" href="#split" data-tool="split"><i data-icon="split"></i><b>Split PDF</b><span>By page ranges, every N pages, or each page</span></a>
+        <a class="pt-card" href="#remove" data-tool="remove"><i data-icon="remove"></i><b>Remove PDF pages</b><span>Delete the pages you don't need</span></a>
+        <a class="pt-card" href="#extract" data-tool="extract"><i data-icon="extract"></i><b>Extract PDF pages</b><span>Make a new PDF from chosen pages</span></a>
+        <a class="pt-card" href="#rearrange" data-tool="rearrange"><i data-icon="rearrange"></i><b>Rearrange PDF pages</b><span>Drag pages into a new order</span></a>
+        <a class="pt-card" href="#rotate" data-tool="rotate"><i data-icon="rotate"></i><b>Rotate PDF pages</b><span>Turn one page or all of them</span></a>
+        <a class="pt-card" href="#numbers" data-tool="numbers"><i data-icon="numbers"></i><b>Add page numbers</b><span>"Page 1 of 10", where you want it</span></a>
+      </div></section>
+      <section class="pt-group"><h2>Make smaller &amp; searchable</h2><div class="pt-grid">
+        <a class="pt-card" href="#compress" data-tool="compress"><i data-icon="compress"></i><b>Compress PDF</b><span>Smaller file for email and WhatsApp</span></a>
+        <a class="pt-card" href="#weboptimize" data-tool="weboptimize"><i data-icon="weboptimize"></i><b>Web optimize PDF</b><span>Screen-quality file for websites</span></a>
+        <a class="pt-card" href="#ocr" data-tool="ocr"><i data-icon="ocr"></i><b>PDF OCR</b><span>Make scanned pages searchable (English, Hindi)</span></a>
+      </div></section>
+      <section class="pt-group"><h2>Convert</h2><div class="pt-grid">
+        <a class="pt-card" href="#converter" data-tool="converter"><i data-icon="converter"></i><b>PDF Converter</b><span>PDF ⇄ Word, Excel, text</span></a>
+        <a class="pt-card" href="#img2pdf" data-tool="img2pdf"><i data-icon="img2pdf"></i><b>Images to PDF</b><span>JPG, PNG, WebP photos into a PDF</span></a>
+        <a class="pt-card" href="#pdf2img" data-tool="pdf2img"><i data-icon="pdf2img"></i><b>PDF to Images</b><span>Each page as a JPG or PNG</span></a>
+        <a class="pt-card" href="#extractimg" data-tool="extractimg"><i data-icon="extractimg"></i><b>Extract PDF images</b><span>Save the pictures inside a PDF</span></a>
+        <a class="pt-card" href="#webpage" data-tool="webpage"><i data-icon="webpage"></i><b>Webpage to PDF</b><span>An HTML page or file into a PDF</span></a>
+        <a class="pt-card" href="#create" data-tool="create"><i data-icon="create"></i><b>Create PDF</b><span>Type text, get a PDF</span></a>
+      </div></section>
+      <section class="pt-group"><h2>Edit &amp; sign</h2><div class="pt-grid">
+        <a class="pt-card" href="#edit" data-tool="edit"><i data-icon="edit"></i><b>Edit PDF</b><span>Add text, pictures, white-out boxes</span></a>
+        <a class="pt-card" href="#sign" data-tool="sign"><i data-icon="sign"></i><b>Sign PDF</b><span>Draw, type or upload your signature</span></a>
+        <a class="pt-card" href="#watermark" data-tool="watermark"><i data-icon="watermark"></i><b>Add watermark</b><span>Text or logo across your pages</span></a>
+        <a class="pt-card" href="#overlay" data-tool="overlay"><i data-icon="overlay"></i><b>PDF Overlay</b><span>Put a letterhead or stamp PDF on every page</span></a>
+        <a class="pt-card" href="#redact" data-tool="redact"><i data-icon="redact"></i><b>Redact PDF</b><span>Black out private details for good</span></a>
+      </div></section>
+      <section class="pt-group"><h2>Security &amp; review</h2><div class="pt-grid">
+        <a class="pt-card" href="#protect" data-tool="protect"><i data-icon="protect"></i><b>Protect PDF</b><span>Add a password and limits</span></a>
+        <a class="pt-card" href="#unlock" data-tool="unlock"><i data-icon="unlock"></i><b>Unlock PDF</b><span>Remove a password you know</span></a>
+        <a class="pt-card" href="#compare" data-tool="compare"><i data-icon="compare"></i><b>Compare PDFs</b><span>See what changed between two versions</span></a>
+      </div></section>
+    </div>
+  </section>
+
+  <section class="pt-work" id="ptWork" hidden aria-live="polite">
+    <button class="pt-back" type="button" onclick="PT.home()">← All PDF tools</button>
+    <h2 id="ptTitle"></h2>
+    <p class="pt-sub" id="ptDesc"></p>
+    <div id="ptBody"></div>
+  </section>
+
+  <section class="pt-faq" aria-labelledby="faqH">
+    <h2 id="faqH">Questions</h2>
+    <details><summary>Are my PDF files uploaded anywhere?</summary><p>No. Every tool works inside your browser on your own device — your files are not sent to VISUTRA or anyone else. The only downloads are the tools themselves (and, for OCR, the language data) from public code libraries.</p></details>
+    <details><summary>How do I merge PDF files?</summary><p>Open Merge PDF, add your PDFs (and images if you like), put them in order with the arrows and press Merge. The joined PDF downloads at once.</p></details>
+    <details><summary>How do I reduce a PDF's size?</summary><p>Open Compress PDF. "Recommended" re-saves the photos inside smaller and keeps text sharp and selectable. "Strong" turns each page into a picture for the smallest file, but the text can then no longer be selected.</p></details>
+    <details><summary>How do I put a password on a PDF?</summary><p>Open Protect PDF, type a password twice, choose whether printing and copying are allowed, and press Protect. To take it off again you need the password (Unlock PDF).</p></details>
+    <details><summary>Can I make a scanned PDF searchable?</summary><p>Yes. PDF OCR reads the text on scanned pages (English and Hindi) and adds an invisible text layer so you can search and copy it, and also gives you the text as a .txt file.</p></details>
+    <details><summary>Is redaction permanent?</summary><p>Yes. Pages you black out are saved as pictures, so the text under the boxes is gone, not just covered. Those pages can no longer be searched or copied.</p></details>
+  </section>
+
+  <footer class="pt-foot"><span>VISUTRA · Free tools for sellers</span><span><a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a></span></footer>
+</div>
+<script src="assets/pdf-core.js"></script>
+<script src="assets/pdf-tools.js"></script>
+<script src="../billing/assets/android-download.js"></script>
+</body>
+</html>

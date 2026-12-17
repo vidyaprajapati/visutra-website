@@ -1,12 +1,13 @@
 {
   "name": "visutra-tests",
   "private": true,
-  "description": "Automatic tests for visutra.in \u2014 run by .github/workflows/tests.yml on every push",
+  "description": "Automatic tests for visutra.in — run by .github/workflows/tests.yml on every push",
   "scripts": {
     "setup-db": "node setup-db.js",
     "test": "node setup-db.js && node --test --test-concurrency=1 --test-reporter=spec"
   },
   "devDependencies": {
+    "@cantoo/pdf-lib": "2.11.1",
     "ajv": "^8.17.1",
     "jsdom": "^24.1.3",
     "jspdf": "^2.5.1",
